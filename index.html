@@ -3,6 +3,7 @@
      Usa Firebase Auth (inicio de sesión con Google) y Firestore del
      proyecto mis-finanzas-c3877; cada persona en usuarios/{uid}. -->
 <html lang="es">
+<script>try{var __a=JSON.parse(localStorage.getItem('misfinanzas_apariencia_v1')||'{}').acc;if(__a&&__a!=='morado')document.documentElement.setAttribute('data-acc',__a)}catch(e){}</script>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
@@ -19,7 +20,8 @@
 :root{
   --fs:1;
   --bg:#F6F5FA; --card:#FFFFFF; --ink:#1B1830; --muted:#6E6A85; --line:#E7E4F0;
-  --acc:#6D28D9; --acc-soft:#EEE7FD; --acc-ink:#FFFFFF;
+  --acc:#6D28D9; --acc-soft:#EEE7FD; --acc-ink:#FFFFFF; --acc-inv:#C4B5FD;
+  --snk:#2B2838; --snk-ink:#F4F2FA; --dlg:#FFFFFF;
   --gas:#D92D4B; --gas-soft:#FDE8EC; --ing:#0F9D6B; --ing-soft:#E2F6EE; --tra:#2563EB; --tra-soft:#E5EDFE;
   --shadow:0 1px 2px rgba(27,24,48,.06),0 4px 16px rgba(27,24,48,.05);
   --pop:#FFFFFF; --pop-line:#C9BDF0; --pop-shadow:0 14px 40px rgba(27,24,48,.22),0 2px 8px rgba(27,24,48,.12);
@@ -28,7 +30,8 @@
 @media (prefers-color-scheme: dark){
   :root{
     --bg:#121019; --card:#1C1926; --ink:#F1EFF8; --muted:#A39FB8; --line:#2E2A3C;
-    --acc:#A78BFA; --acc-soft:#2B2343; --acc-ink:#140F22;
+    --acc:#A78BFA; --acc-soft:#2B2343; --acc-ink:#140F22; --acc-inv:#6D28D9;
+    --snk:#ECEAF3; --snk-ink:#1B1830; --dlg:#24212E;
     --gas:#FB7185; --gas-soft:#3A1E27; --ing:#34D399; --ing-soft:#173229; --tra:#60A5FA; --tra-soft:#1B2740;
     --shadow:none;
     --pop:#2C2740; --pop-line:#5B4D8A; --pop-shadow:0 16px 44px rgba(0,0,0,.65),0 2px 10px rgba(0,0,0,.5);
@@ -38,6 +41,15 @@
 html,body{margin:0;background:var(--bg);color:var(--ink);font:calc(15px*var(--fs))/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
+/* color de acento elegido en Ajustes → Apariencia */
+:root[data-acc=azul]{--acc-inv:#7AA7FF;--acc:#1D4ED8;--acc-soft:#E3EBFD;--acc-ink:#FFFFFF;--pop-line:#BCD0F7}
+@media (prefers-color-scheme: dark){:root[data-acc=azul]{--acc-inv:#1D4ED8;--acc:#7AA7FF;--acc-soft:#1D2A45;--acc-ink:#0E1422;--pop-line:#3D5A8F}}
+:root[data-acc=turquesa]{--acc-inv:#5EEAD4;--acc:#0F766E;--acc-soft:#DDF4F1;--acc-ink:#FFFFFF;--pop-line:#A6DCD5}
+@media (prefers-color-scheme: dark){:root[data-acc=turquesa]{--acc-inv:#0F766E;--acc:#5EEAD4;--acc-soft:#15312E;--acc-ink:#0A1A18;--pop-line:#2D6E66}}
+:root[data-acc=naranja]{--acc-inv:#FDBA74;--acc:#C2410C;--acc-soft:#FDEBDD;--acc-ink:#FFFFFF;--pop-line:#F3C5A5}
+@media (prefers-color-scheme: dark){:root[data-acc=naranja]{--acc-inv:#C2410C;--acc:#FDBA74;--acc-soft:#3A2516;--acc-ink:#1E120A;--pop-line:#7A4A28}}
+:root[data-acc=rosa]{--acc-inv:#F9A8D4;--acc:#BE185D;--acc-soft:#FCE4EF;--acc-ink:#FFFFFF;--pop-line:#F0B5CF}
+@media (prefers-color-scheme: dark){:root[data-acc=rosa]{--acc-inv:#BE185D;--acc:#F9A8D4;--acc-soft:#3A1A2B;--acc-ink:#1F0E17;--pop-line:#7A3558}}
 html,body{overscroll-behavior-y:contain}
 :root{color-scheme:light dark}
 .app{max-width:760px;margin:0 auto;min-height:100vh;padding-bottom:96px}
@@ -100,7 +112,10 @@ main{padding:0 16px}
 .icgrp{font-size:calc(12px*var(--fs));color:var(--muted);font-weight:600;margin:12px 0 6px}.icgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.icgrid button{aspect-ratio:1;border-radius:12px;display:grid;place-items:center;background:var(--bg);border:1px solid var(--line)}.icgrid button svg{width:22px;height:22px}.icgrid button.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
 .av.ac{font-size:calc(16px*var(--fs));font-weight:800;letter-spacing:.3px}.av.t-deb{color:#1D4ED8;background:#2563EB2E}.av.t-cre{color:#C2410C;background:#EA580C2E}.av.t-efe{color:#15803D;background:#16A34A2E}.av.t-inv{color:#6D28D9;background:#7C3AED2E}
 @media (prefers-color-scheme: dark){.av.t-deb{color:#60A5FA;background:#2563EB55}.av.t-cre{color:#FDBA74;background:#EA580C55}.av.t-efe{color:#4ADE80;background:#16A34A55}.av.t-inv{color:#C4B5FD;background:#7C3AED55}}
-.pre-pie{display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}.pre-tot{display:flex;align-items:baseline;gap:8px}.pre-tot small{color:var(--muted);font-size:calc(13px*var(--fs))}.pre-tot b{font-size:calc(16px*var(--fs))}
+.pre-pie{display:flex;align-items:center;justify-content:space-between;margin-top:4px;padding-top:6px}.pre-tot{display:flex;align-items:baseline;gap:8px}.pre-tot small{color:var(--muted);font-size:calc(13px*var(--fs))}.pre-tot b{font-size:calc(16px*var(--fs))}
+.acentos{display:flex;gap:6px;justify-content:space-between;margin-top:4px}.acentos button{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;padding:6px 0;border-radius:12px;font-size:calc(12px*var(--fs));color:var(--muted)}
+.acentos i{width:34px;height:34px;border-radius:50%;background:var(--cl);display:block}.acentos button.on{color:var(--ink);font-weight:600}.acentos button.on i{outline:3px solid var(--cl);outline-offset:3px}
+@media (prefers-color-scheme: dark){.acentos i{background:var(--cd)}.acentos button.on i{outline-color:var(--cd)}}
 .cierre-row{display:grid;grid-template-columns:1fr auto 6.2em;gap:10px;padding:5px 0;font-size:calc(14px*var(--fs))}.cierre-row .num{text-align:right;font-variant-numeric:tabular-nums}.cierre-btns{display:flex;gap:8px}.cierre-btns .btn{height:42px;padding:0 8px;font-size:calc(14px*var(--fs))}
 details.anio>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}details.anio>summary::-webkit-details-marker{display:none}details.anio>summary .t1{flex:1;font-weight:700}details.anio>summary svg{width:18px;height:18px;color:var(--muted);transition:transform .2s}details.anio[open]>summary svg{transform:rotate(180deg)}.anio-res{font-weight:700;text-align:right}.anio-res small{display:block;font-weight:500;font-size:calc(12px*var(--fs))}details.anio .al-row{padding-left:8px}
 .av{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:calc(14px*var(--fs));flex:none}
@@ -157,7 +172,7 @@ nav.bottom .fab:active{transform:scale(.92)}
 html,body{overflow-x:clip}
 @keyframes vista{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){nav.bottom button .ni::before,nav.bottom button.on svg,.view.on,.view.on.entra,.view.on.atras{transition:none;animation:none}}
-nav.bottom .fab{width:56px;height:56px;border-radius:18px;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;margin-top:-26px;box-shadow:0 6px 18px rgba(109,40,217,.35);min-width:0;padding:0}
+nav.bottom .fab{width:56px;height:56px;border-radius:18px;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;margin-top:-26px;box-shadow:0 6px 18px color-mix(in srgb,var(--acc) 35%,transparent);min-width:0;padding:0}
 nav.bottom .fab svg{width:28px;height:28px;stroke-width:2.4}
 /* sheet (form) */
 .sheet{position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh;z-index:50;background:var(--bg);display:none;flex-direction:column}
@@ -210,18 +225,26 @@ textarea.field{height:70px;padding:10px 12px;resize:none}
 .inline-new{display:flex;gap:8px;margin-top:4px}
 .inline-new input{flex:1}
 /* toast & loader */
-.upd{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:70;max-width:520px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--pop);border:1.5px solid var(--pop-line);box-shadow:var(--pop-shadow);border-radius:14px;padding:10px 10px 10px 16px;font-size:calc(15px*var(--fs));font-weight:600;animation:ddin .2s ease-out}.upd button{background:var(--acc);color:var(--acc-ink);font-weight:700;border-radius:10px;padding:9px 14px}
+.upd{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:70;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:10px 6px 10px 16px;border-radius:14px;background:var(--snk);color:var(--snk-ink);box-shadow:0 8px 28px rgba(0,0,0,.3);font-size:calc(15px*var(--fs));font-weight:500;overflow:hidden;animation:snkin .28s cubic-bezier(.2,.8,.2,1)}
+.upd>svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.85}.upd>span{flex:1}
+.upd button{background:none;color:var(--acc-inv);font-weight:700;font-size:calc(15px*var(--fs));padding:9px 12px;border-radius:10px;flex:none}
+.upd .barra{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--acc-inv);opacity:.85;transform-origin:left;animation:barra 5s linear forwards}
+@keyframes snkin{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}@keyframes barra{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@media (prefers-color-scheme: dark){.upd{box-shadow:0 8px 28px rgba(0,0,0,.55)}.confirm-card{box-shadow:0 20px 50px rgba(0,0,0,.6)}}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:calc(14px*var(--fs));opacity:0;transition:.25s;z-index:60;pointer-events:none;max-width:90%}
 .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 /* ventana de confirmación propia (reemplaza al confirm() del navegador) */
-.confirm-veil{position:fixed;inset:0;z-index:90;background:rgba(10,8,20,.62);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:24px}
+.confirm-veil{position:fixed;inset:0;z-index:90;background:rgba(10,8,20,.55);display:none;align-items:center;justify-content:center;padding:24px}
 .confirm-veil.on{display:flex}
-.confirm-card{background:var(--pop);border:1.5px solid var(--pop-line);border-radius:var(--r);box-shadow:var(--pop-shadow);padding:22px 20px 20px;max-width:420px;width:100%;animation:cfin .18s ease-out}
+.confirm-card{background:var(--dlg);border-radius:26px;box-shadow:0 20px 50px rgba(0,0,0,.35);padding:24px 20px 14px;max-width:380px;width:100%;animation:cfin .18s ease-out}
 @keyframes cfin{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
-.confirm-msg{white-space:pre-line;overflow-wrap:anywhere;font-size:calc(17px*var(--fs));font-weight:600;line-height:1.35;margin-bottom:20px}
+.confirm-msg{white-space:pre-line;overflow-wrap:anywhere;font-size:calc(17px*var(--fs));font-weight:600;line-height:1.35;margin-bottom:18px}
+.confirm-card.con-tit .confirm-msg{font-size:calc(15px*var(--fs));font-weight:400;color:var(--muted)}
+.confirm-tit{margin:0 0 8px;font-size:calc(20px*var(--fs));font-weight:700}.confirm-tit:empty,.confirm-ic:empty{display:none}
+.confirm-card.con-ic{text-align:center}.confirm-ic{width:48px;height:48px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;background:color-mix(in srgb,var(--gas) 16%,transparent);color:var(--gas)}.confirm-ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .confirm-btns .btn.dan{background:#DC2645;color:#fff}
-.confirm-btns{display:flex;gap:10px}
-.confirm-btns .btn{flex:1}
+.confirm-btns{display:flex;gap:6px;justify-content:flex-end}
+.confirm-btns .btn{flex:none;height:auto;padding:12px 16px;border-radius:12px;font-size:calc(15px*var(--fs))}.confirm-btns #confirmNo{background:none;color:var(--acc)}
 
 .sync{height:3px;position:fixed;top:0;left:0;right:0;z-index:70;background:linear-gradient(90deg,transparent,var(--acc),transparent);background-size:50% 100%;animation:sl 1s linear infinite;display:none}
 .sync.on{display:block}
@@ -370,7 +393,7 @@ details.cat-block .subs{padding:0 0 10px 48px}
   <button class="btn sec" id="vozCancel" style="width:100%">Cancelar</button></div></div>
 <div class="candado" id="candado"><img src="icon-192.png" alt=""><div class="cand-t">Mis Finanzas</div><button class="btn pri" id="candBtn">Desbloquear</button><div class="small muted" id="candMsg"></div><button class="link-btn" id="candSalir">Salir de la cuenta</button></div>
 <script>try{if(localStorage.getItem('misfinanzas_candado'))document.getElementById('candado').classList.add('on')}catch(e){}</script>
-<div class="confirm-veil" id="confirmVeil"><div class="confirm-card"><div class="confirm-msg" id="confirmMsg"></div><div class="confirm-btns"><button class="btn sec" id="confirmNo">Cancelar</button><button class="btn dan" id="confirmSi">Sí, borrar</button></div></div></div>
+<div class="confirm-veil" id="confirmVeil"><div class="confirm-card"><div class="confirm-ic" id="confirmIc"></div><h3 class="confirm-tit" id="confirmTit"></h3><div class="confirm-msg" id="confirmMsg"></div><div class="confirm-btns"><button class="btn sec" id="confirmNo">Cancelar</button><button class="btn dan" id="confirmSi">Borrar</button></div></div></div>
 
 
 <script type="module">
@@ -438,11 +461,12 @@ function iniciales(s){return String(s||'?').split(/\s+/).filter(Boolean).slice(0
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2400)}
 /* Confirmación propia: muestra la ventana de la app y resuelve true/false
    según el botón tocado. Reemplaza al confirm() del navegador. */
-function confirmar(msg, si, clase){
+function confirmar(msg, si, clase, opc={}){
   return new Promise(res=>{
-    const veil=$('#confirmVeil');
-    $('#confirmMsg').textContent=msg;
-    const bSi=$('#confirmSi'); bSi.textContent=si||'Sí, borrar'; bSi.className='btn '+(clase||'dan');
+    const veil=$('#confirmVeil'), card=veil.querySelector('.confirm-card');
+    $('#confirmMsg').textContent=msg; $('#confirmTit').textContent=opc.titulo||''; $('#confirmIc').innerHTML=opc.icono||'';
+    card.classList.toggle('con-tit',!!opc.titulo); card.classList.toggle('con-ic',!!opc.icono);
+    const bSi=$('#confirmSi'); bSi.textContent=si||'Borrar'; bSi.className='btn '+(clase||'dan');
     const bNo=$('#confirmNo');
     const cerrar=v=>{ veil.classList.remove('on'); bSi.onclick=bNo.onclick=veil.onclick=null; res(v); };
     bSi.onclick=()=>cerrar(true);
@@ -476,8 +500,9 @@ document.addEventListener('click',()=>{ document.querySelectorAll('.dd.open').fo
 const AP_KEY='misfinanzas_apariencia_v1';
 const LETRAS={peq:['Pequeña',0.92],normal:['Predeterminada',1],grande:['Grande',1.12]};
 const DENS={normal:'Predeterminada',compacta:'Compacta'};
-let AP=Object.assign({letra:'normal',dens:'normal'},store.get(AP_KEY)||{});
-function aplicarApariencia(){ document.documentElement.style.setProperty('--fs',(LETRAS[AP.letra]||LETRAS.normal)[1]); document.body.classList.toggle('compacta',AP.dens==='compacta') }
+const ACENTOS={morado:['Morado','#6D28D9','#A78BFA'],azul:['Azul','#1D4ED8','#7AA7FF'],turquesa:['Turquesa','#0F766E','#5EEAD4'],naranja:['Naranja','#C2410C','#FDBA74'],rosa:['Rosa','#BE185D','#F9A8D4']};
+let AP=Object.assign({letra:'normal',dens:'normal',acc:'morado'},store.get(AP_KEY)||{});
+function aplicarApariencia(){ document.documentElement.style.setProperty('--fs',(LETRAS[AP.letra]||LETRAS.normal)[1]); document.body.classList.toggle('compacta',AP.dens==='compacta'); if(AP.acc&&AP.acc!=='morado') document.documentElement.setAttribute('data-acc',AP.acc); else document.documentElement.removeAttribute('data-acc') }
 aplicarApariencia();
 /* ============ conexión ============ */
 /* ============ API (Firebase / Firestore) ============ */
@@ -924,7 +949,7 @@ async function borrarConDeshacer(m){
   catch(e){ if(esRed(e)){const q=cola();q.push({fn:'borrarMovimiento',args:[m.id]});store.set(QUEUE_KEY,q)} else {toast('Error: '+(e.message||e));await cargar(true)} }
   syncing(false);
   let bar=$('#undoBar'); if(bar) bar.remove(); clearTimeout(DESHACER_T);
-  bar=document.createElement('div'); bar.id='undoBar'; bar.className='upd'; bar.innerHTML='<span>Borrado</span><button id="undoBtn">Deshacer</button>'; document.body.appendChild(bar);
+  bar=document.createElement('div'); bar.id='undoBar'; bar.className='upd'; bar.innerHTML=ICO_BOTE.replace('<svg','<svg')+'<span>Movimiento borrado</span><button id="undoBtn">Deshacer</button><i class="barra"></i>'; document.body.appendChild(bar);
   $('#undoBtn').onclick=async()=>{ clearTimeout(DESHACER_T); bar.remove(); D.mov.push(copia); render(); syncing(true);
     try{ await api('guardarMovimiento',copia); store.set(CACHE_KEY,D); toast('Restaurado') }
     catch(e){ if(esRed(e)){const q=cola();q.push({fn:'guardarMovimiento',args:[copia],tmp:copia.id});store.set(QUEUE_KEY,q);toast('Se restaurará al reconectar')} else toast('Error: '+(e.message||e)) }
@@ -1431,6 +1456,7 @@ function rAjustes(){
   <div class="card"><h2>Apariencia</h2><div class="small muted" style="margin:-4px 0 8px">Se guarda solo en este dispositivo.</div>
     <div class="lbl" style="margin-top:4px">Tamaño de letra</div><div class="chips wrap">${Object.entries(LETRAS).map(([k,[l]])=>`<button class="chip ${AP.letra===k?'on':''}" data-ap-letra="${k}">${l}</button>`).join('')}</div>
     <div class="lbl">Densidad de filas</div><div class="chips wrap">${Object.entries(DENS).map(([k,l])=>`<button class="chip ${AP.dens===k?'on':''}" data-ap-dens="${k}">${l}</button>`).join('')}</div>
+    <div class="lbl">Color de acento</div><div class="acentos">${Object.entries(ACENTOS).map(([k,[n,cl,cd]])=>`<button class="${(AP.acc||'morado')===k?'on':''}" data-ap-acc="${k}"><i style="--cl:${cl};--cd:${cd}"></i><span>${n}</span></button>`).join('')}</div>
   </div>
   <div class="card"><h2>Seguridad</h2>
     <div class="set-item" style="border:0"><label class="sw"><input type="checkbox" id="candSw" ${CAND()?'checked':''}><span></span></label><div class="mid"><div>Bloqueo con huella o PIN</div><div class="small muted">Al abrir y tras 5 min fuera</div></div></div>
@@ -1473,7 +1499,7 @@ function rAjustes(){
   el.querySelector('#cfgEd').onclick=async()=>{ if(!(await confirmar('¿Cerrar sesión en este dispositivo?','Cerrar sesión','pri'))) return; await fbSalir(); mostrarSetup(); };
   el.querySelector('#edPre').onclick=formPresupuestos;
   el.querySelector('#candSw').onchange=e=>cambiarCandado(e.target.checked);
-  el.querySelectorAll('[data-ap-letra],[data-ap-dens]').forEach(b=>b.onclick=()=>{ if(b.dataset.apLetra) AP.letra=b.dataset.apLetra; if(b.dataset.apDens) AP.dens=b.dataset.apDens;
+  el.querySelectorAll('[data-ap-letra],[data-ap-dens],[data-ap-acc]').forEach(b=>b.onclick=()=>{ if(b.dataset.apLetra) AP.letra=b.dataset.apLetra; if(b.dataset.apDens) AP.dens=b.dataset.apDens; if(b.dataset.apAcc) AP.acc=b.dataset.apAcc;
     store.set(AP_KEY,AP); aplicarApariencia(); const y=scrollY; rAjustes(); window.scrollTo(0,y) });
   const lay=layoutInicio(), y0=()=>scrollY;
   const aplicar=l=>{const y=y0();guardarLayout(l);rAjustes();window.scrollTo(0,y)};
@@ -1835,7 +1861,9 @@ async function guardar(otro){
   syncing(false);
 }
 async function borrar(id){
-  if(!(await confirmar('¿Borrar este movimiento?'))) return;
+  const x=D.mov.find(m=>m.id===id);
+  const det=x?`${x.t==='Transferencia'?x.o+' → '+x.d:(x.s||x.c)} · ${fmt(x.m)}\n${diaTexto(x.f).toLowerCase()}${x.t==='Transferencia'?'':' · '+x.o}`:'';
+  if(!(await confirmar(det,'Borrar','dan',{titulo:'¿Borrar movimiento?',icono:ICO_BOTE}))) return;
   D.mov=D.mov.filter(x=>x.id!==id); cerrarForm(); render(); syncing(true);
   try{ await api('borrarMovimiento',id); store.set(CACHE_KEY,D); toast('Borrado') }
   catch(e){ if(esRed(e)){const q=cola();q.push({fn:'borrarMovimiento',args:[id]});store.set(QUEUE_KEY,q);toast('Se borrará al reconectar')} else {toast('Error: '+(e.message||e));await cargar(true)} }
@@ -1870,7 +1898,7 @@ if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostn
 function avisoVersion(){
   if($('#upd')) return;
   const d=document.createElement('div'); d.id='upd'; d.className='upd';
-  d.innerHTML='<span>Nueva versión lista</span><button id="updBtn">Actualizar</button>';
+  d.innerHTML='<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg><span>Nueva versión disponible</span><button id="updBtn">Actualizar</button>';
   document.body.appendChild(d); $('#updBtn').onclick=()=>location.reload();
 }
 
@@ -1993,7 +2021,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='60';
+const APP_VER='62';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
