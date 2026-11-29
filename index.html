@@ -850,14 +850,18 @@ const TITULOS={inicio:'Inicio',movs:'Movimientos',cuentas:'Cuentas',reportes:'Re
    - Inicio es la raíz (nivel 0). Movimientos/Cuentas/Reportes son nivel 1: "atrás" siempre regresa a Inicio.
    - Ajustes se abre encima de la página actual: "atrás" regresa a la página desde donde se abrió.
    - Formularios (ventanas) se abren encima de todo: "atrás" o la ✕ los cierran y dejan la página como estaba. */
+// red de seguridad: si el historial del navegador no responde al tocar una pestaña, se cambia de pantalla directamente
+function vigilarPestana(v){ clearTimeout(vigilarPestana._t); vigilarPestana._t=setTimeout(()=>{
+  if(S.view===v) return; S.despues=null; history.replaceState({v,d:v==='inicio'?0:1},''); S.esDetalle=false; ir(v,true,true) },500) }
 function nivel(){return (history.state&&history.state.d)||0}
 function ir(v,desdeAtras,pestana){
+  clearTimeout(vigilarPestana._t);
   // pestana=true: se tocó una pestaña de abajo. Si no, es un "detalle" (tocaste algo dentro de una página) y "atrás" regresa a esa página.
   if(!desdeAtras&&v!==S.view&&S.view!=='setup'){
     S.scroll[S.view]=scrollY;
-    if(pestana&&v==='inicio'){ if(nivel()>0){ S.animPestana=true; history.go(-nivel()); return } }
+    if(pestana&&v==='inicio'){ if(nivel()>0){ S.animPestana=true; S.despues=null; history.go(-nivel()); vigilarPestana(v); return } }
     else if(pestana&&nivel()>1){ // desde un detalle: vuelve al nivel de pestañas y cambia a la pestaña elegida
-      S.despues=()=>{ history.replaceState({v,d:1},''); ir(v,true,true) }; history.go(-(nivel()-1)); return }
+      S.despues=()=>{ history.replaceState({v,d:1},''); ir(v,true,true) }; history.go(-(nivel()-1)); vigilarPestana(v); return }
     else if(pestana&&S.view!=='inicio') history.replaceState({v,d:nivel()},'');
     else history.pushState({v,d:nivel()+1,det:!pestana?1:0},'');
   }
@@ -881,8 +885,14 @@ function cerrarModal(id,despues){ const el=$('#'+id);
   if(!el.classList.contains('on')){ if(despues) despues(); return }
   if(history.state&&history.state.modal===id){ S.despues=despues||null; if(history.state.kp){ const kp=$('#kp'); if(kp){kp.classList.remove('on');document.querySelectorAll('.sheet.con-kp').forEach(x=>x.classList.remove('con-kp'))} const ant=KP; KP=null; if(ant&&ant.cerrar) ant.cerrar(); history.go(-2) } else history.back() } else { ocultar(id); if(despues) despues() } }
 function ocultar(id){ const el=$('#'+id); if(el.classList.contains('on')){ el.classList.remove('on'); el.classList.add('saliendo'); clearTimeout(el._sal); el._sal=setTimeout(()=>el.classList.remove('saliendo'),250) } if(id==='sheet') S.form=null }
+// Cada apertura de la app marca su historial; así, al volver atrás, no se "revive" una pantalla de una sesión anterior (p. ej. después de Actualizar).
+const SID=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+{ const ps=history.pushState.bind(history), rs=history.replaceState.bind(history);
+  history.pushState=(st,t,u)=>ps({...(st||{}),sid:SID},t,u); history.replaceState=(st,t,u)=>rs({...(st||{}),sid:SID},t,u); }
 window.addEventListener('popstate',e=>{
   const st=e.state||{};
+  if(st.sid!==SID){ cerrarMenuRep(true); cerrarKp(true); ocultar('sheet2'); ocultar('sheet'); S.despues=null;
+    history.replaceState({v:'inicio',d:0},''); if(S.view!=='inicio'&&S.view!=='setup') ir('inicio',true,true); return }
   if($('#repMenu')){ cerrarMenuRep(true); if(!st.menu) return }
   if(kpAbierto()){ cerrarKp(true); if(st.modal) return }
   if(st.modal!=='sheet2') ocultar('sheet2');
@@ -903,6 +913,8 @@ function bindMonth(root){root.querySelectorAll('[data-mes]').forEach(b=>b.onclic
 function render(){
   if(!D.mov.length && !D.met.length) return;
   $('#loading').style.display='none';
+  // la fecha de "hoy" se actualiza aunque la app se quede abierta pasada la medianoche
+  const hoyN=hoyLocal(); if(D.hoy!==hoyN){ const ant=(D.hoy||hoyN).slice(0,7); D.hoy=hoyN; if(S.mes===ant&&ant!==hoyN.slice(0,7)) S.mes=hoyN.slice(0,7); revisarPresupuestoMes() }
   if(!S.mes) S.mes=(D.hoy||hoyLocal()).slice(0,7);
   if(S.view==='setup') return;
   ({inicio:rInicio,movs:rMovs,cuentas:rCuentas,reportes:rReportes,ajustes:rAjustes})[S.view]();
@@ -1060,9 +1072,9 @@ async function aplicarPresupuesto(lista,msg){
   catch(e){ toast('Error: '+(e.message||e)) }
   syncing(false);
 }
-let PRE_REVISADO=false;
+let PRE_REVISADO='';
 function revisarPresupuestoMes(){
-  if(PRE_REVISADO||!D.pre.length) return; PRE_REVISADO=true;
+  if(PRE_REVISADO===mesActual()||!D.pre.length||!FB_SRV) return; PRE_REVISADO=mesActual();
   if(!D.cfg.pre_mes){ marcarPreMes(); return }            // primera vez: empieza a contar desde el próximo mes
   if(preDecidido()) return;
   if(partes(D.hoy||hoyLocal())[2]>PRE_DIAS) aplicarPresupuesto(presupuestoPromedio(),'Presupuesto de '+MESES[+mesActual().slice(5)-1].toLowerCase()+': promedio de 3 meses');
@@ -1668,7 +1680,7 @@ function formRec(r){
 
 /* ============ formulario de movimiento ============ */
 function abrirForm(m){
-  const hoy=D.hoy||hoyLocal();
+  const hoy=hoyLocal(); D.hoy=hoy;
   S.form=m?{...m}:{id:'',f:hoy,t:'Gasto',c:'',s:'',o:'',d:'',m:'',n:''};
   if(!m){ const u=uso(x=>x.t==='Gasto','o',60); S.form.o=Object.keys(u).sort((a,b)=>u[b]-u[a])[0]||'' }
   $('#sheetTitle').textContent=S.form._rec?'Registrar recurrente':(m&&m.id)?'Editar movimiento':'Nuevo movimiento';
@@ -1729,7 +1741,7 @@ function dibujarForm(focus){
   const imp=$('#fImp');
   if(F._expr===undefined||kpEval(F._expr)!==evalImporte(F.m)) F._expr=String(F.m||'');
   kpPintar(); imp.onclick=()=>abrirKp(kpMov);
-  if(focus&&!F.id) setTimeout(()=>abrirKp(kpMov),120); else if(kpAbierto()) cerrarKp();
+  if(focus&&!F.id&&!F._voz&&!F.m) setTimeout(()=>abrirKp(kpMov),120); else if(kpAbierto()) cerrarKp();   // con voz el importe ya viene lleno: no se abre el teclado
   const nota=$('#fNota'); nota.oninput=()=>{F.n=nota.innerText.replace(/\n$/,'')};
   nota.onpaste=e=>{e.preventDefault();document.execCommand('insertText',false,(e.clipboardData||window.clipboardData).getData('text'))};
   $('#fFecha').onchange=e=>{F.f=e.target.value;dibujarForm()};
@@ -1951,12 +1963,28 @@ function interpretarVoz(texto){
   const cands=[];
   const agregar=(frase,tipo,val,exacto)=>{ const f=sinAcentos(frase).trim(); if(f.length<2) return;
     const re=new RegExp('(?<=\\s)'+f.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?=\\s)','g'); let m; while((m=re.exec(n))) cands.push({tipo,val,ini:m.index,fin:m.index+f.length,largo:f.length+(exacto?0.5:0)}) };
+  // tolerancia: palabras incompletas ("semana" → "semanal"), singular/plural, una letra de diferencia y nombres a medias ("Walmart" → "Walmart Express")
+  const W=[];{ const re=/\S+/g; let m; while((m=re.exec(n))) W.push({w:m[0],ini:m.index,fin:m.index+m[0].length}) }
+  const sing=w=>w.length>3?w.replace(/(es|s)$/,''):w;
+  const lev1=(x,y)=>{ if(Math.abs(x.length-y.length)>1) return false; let i=0,j=0,d=0; while(i<x.length&&j<y.length){ if(x[i]===y[j]){i++;j++;continue} if(++d>1) return false; if(x.length>y.length) i++; else if(y.length>x.length) j++; else {i++;j++} } return d+(x.length-i)+(y.length-j)<=1 };
+  const parece=(dw,fw)=>dw===fw?1:(sing(dw)===sing(fw)?.95:(dw.length>=4&&fw.startsWith(dw)?.85:(dw.length>=5&&fw.length>=5&&lev1(dw,fw)?.85:0)));
+  const agregarParecido=(frase,tipo,val)=>{ const fw=sinAcentos(frase).trim().split(/\s+/).filter(Boolean); if(!fw.length||fw.join(' ').length<3) return;
+    for(let i=0;i<W.length;i++){
+      let k=0,sc=0; while(k<fw.length&&i+k<W.length){ const p=parece(W[i+k].w,fw[k]); if(!p) break; sc+=p*fw[k].length; k++ }
+      if(!k) continue;
+      const completo=k===fw.length, letras=fw.slice(0,k).join('').length;
+      if(!completo&&(fw[0].length<4||letras<4)) continue;           // a medias solo si lo dicho es claro
+      const exacta=completo&&sc===fw.join('').length; if(exacta) continue;   // la coincidencia exacta ya la tomó la búsqueda normal
+      cands.push({tipo,val,ini:W[i].ini,fin:W[i+k-1].fin,largo:(completo?.9:.6)*sc,parcial:!completo}) } };
   D.met.forEach(x=>{ agregar(x.nombre,'met',x.nombre,true); const r=x.nombre.replace(/^TDC\s+/i,''); if(r!==x.nombre){ agregar(r,'met',x.nombre,false); agregar('tarjeta '+r,'met',x.nombre,true); agregar('tdc '+r,'met',x.nombre,true) } });
   D.sub.forEach(x=>{ if(!/^otros?$/i.test(x.nombre)) agregar(x.nombre,'sub',x,true) });
   D.cat.forEach(x=>{ if(x.tipo!=='Transferencia') agregar(x.nombre,'cat',x,true) });
+  D.met.forEach(x=>{ agregarParecido(x.nombre,'met',x.nombre); const r=x.nombre.replace(/^TDC\s+/i,''); if(r!==x.nombre) agregarParecido(r,'met',x.nombre) });
+  D.sub.forEach(x=>{ if(!/^otros?$/i.test(x.nombre)) agregarParecido(x.nombre,'sub',x) });
+  D.cat.forEach(x=>{ if(x.tipo!=='Transferencia') agregarParecido(x.nombre,'cat',x) });
   cands.sort((a,b)=>b.largo-a.largo);
   const ocupado=[], usar=[];
-  cands.forEach(c=>{ const choca=ocupado.some(o=>c.ini<o.fin&&o.ini<c.fin&&!(o.ini===c.ini&&o.fin===c.fin)); if(!choca){ usar.push(c); if(!ocupado.some(o=>o.ini===c.ini&&o.fin===c.fin)) ocupado.push(c) } });
+  cands.forEach(c=>{ const choca=ocupado.some(o=>c.ini<o.fin&&o.ini<c.fin&&(!(o.ini===c.ini&&o.fin===c.fin)||c.parcial)); if(!choca){ usar.push(c); if(!ocupado.some(o=>o.ini===c.ini&&o.fin===c.fin)) ocupado.push(c) } });
   const antes=c=>n.slice(Math.max(0,c.ini-16),c.ini);
   const CUE_MET=/(con|con la|con el|con mi|con mis|usando|pague con|desde|de la|de mi|del)\s$/, CUE_DEST=/(\ba|al|a la|a mi|hacia|para|para la|pague la|pague mi|pague)\s$/, CUE_LUGAR=/(en|en el|en la|en los|de|del)\s$/;
   const mets=usar.filter(c=>c.tipo==='met'), subs=usar.filter(c=>c.tipo==='sub'), catsM=usar.filter(c=>c.tipo==='cat');
@@ -2022,7 +2050,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='63';
+const APP_VER='65';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
@@ -2069,6 +2097,7 @@ $('#candBtn').onclick=desbloquear;
 $('#candSalir').onclick=async()=>{ try{localStorage.removeItem(CAND_KEY)}catch(e){} BLOQ=false; $('#candado').classList.remove('on'); await fbSalir(); mostrarSetup() };
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){ OCULTO=Date.now(); if(BLOQ&&CTRL){ CTRL.abort(); CTRL=null } return }
+  if(D&&D.hoy&&D.hoy!==hoyLocal()&&S.view!=='setup') render();
   if(CAND()&&!BLOQ&&OCULTO&&Date.now()-OCULTO>CAND_MIN*60000) bloquear();
   else if(BLOQ&&!CTRL) pedirHuella();
 });
