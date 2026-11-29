@@ -392,7 +392,8 @@ details.cat-block .subs{padding:0 0 10px 48px}
   <div class="small muted" style="text-align:center;margin:10px 0 16px">Ej.: «Gasté 250 en Chedraui con la BBVA oro»</div>
   <button class="btn sec" id="vozCancel" style="width:100%">Cancelar</button></div></div>
 <div class="candado" id="candado"><img src="icon-192.png" alt=""><div class="cand-t">Mis Finanzas</div><button class="btn pri" id="candBtn">Desbloquear</button><div class="small muted" id="candMsg"></div><button class="link-btn" id="candSalir">Salir de la cuenta</button></div>
-<script>try{if(localStorage.getItem('misfinanzas_candado'))document.getElementById('candado').classList.add('on')}catch(e){}</script>
+<script>try{if(localStorage.getItem('misfinanzas_candado'))document.getElementById('candado').classList.add('on')}catch(e){}
+/* si la app aún no terminó de cargar, el botón la vuelve a abrir */document.getElementById('candBtn').onclick=function(){location.reload()};</script>
 <div class="confirm-veil" id="confirmVeil"><div class="confirm-card"><div class="confirm-ic" id="confirmIc"></div><h3 class="confirm-tit" id="confirmTit"></h3><div class="confirm-msg" id="confirmMsg"></div><div class="confirm-btns"><button class="btn sec" id="confirmNo">Cancelar</button><button class="btn dan" id="confirmSi">Borrar</button></div></div></div>
 
 
@@ -1891,7 +1892,7 @@ $('#sOk').onclick=async()=>{
 if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')){
   const habia=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
-    document.addEventListener('visibilitychange',()=>{ if(!document.hidden) reg.update().catch(()=>{}) });
+    document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&reg&&reg.update) reg.update().catch(()=>{}) });
   }).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(habia) avisoVersion() });
 }
@@ -2021,25 +2022,30 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='62';
+const APP_VER='63';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
 const b64e=buf=>btoa(String.fromCharCode(...new Uint8Array(buf)));
 const b64d=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
-let BLOQ=false, INTENTA=false, OCULTO=0;
-async function verificarHuella(){
+let BLOQ=false, OCULTO=0, CTRL=null;
+async function verificarHuella(signal){
   const c=CAND(); if(!c) return true;
-  await navigator.credentials.get({publicKey:{challenge:azar(32),allowCredentials:[{type:'public-key',id:b64d(c.id),transports:['internal']}],userVerification:'required',timeout:60000}});
+  await navigator.credentials.get({publicKey:{challenge:azar(32),allowCredentials:[{type:'public-key',id:b64d(c.id),transports:['internal']}],userVerification:'required',timeout:60000},signal});
   return true;
 }
+// Si un intento quedó "colgado" (Android a veces no responde cuando la app vuelve del fondo), se cancela y se pide de nuevo.
 async function desbloquear(){
-  if(INTENTA) return; INTENTA=true; $('#candMsg').textContent='';
-  try{ await verificarHuella(); $('#candado').classList.remove('on'); BLOQ=false }
-  catch(e){ $('#candMsg').textContent='No se pudo verificar' }
-  INTENTA=false;
+  if(CTRL) CTRL.abort();
+  const ctrl=new AbortController(); CTRL=ctrl; const lim=setTimeout(()=>ctrl.abort(),25000);
+  $('#candMsg').textContent='';
+  try{ await verificarHuella(ctrl.signal); if(CTRL===ctrl){ $('#candado').classList.remove('on'); BLOQ=false } }
+  catch(e){ if(CTRL===ctrl) $('#candMsg').textContent=ctrl.signal.aborted?'Toca Desbloquear':'No se pudo verificar' }
+  finally{ clearTimeout(lim); if(CTRL===ctrl) CTRL=null }
 }
-function bloquear(){ if(!CAND()) return; BLOQ=true; $('#candado').classList.add('on'); desbloquear() }
+// pide la huella solo cuando la app ya está al frente
+function pedirHuella(){ clearTimeout(pedirHuella._t); pedirHuella._t=setTimeout(()=>{ if(BLOQ&&!document.hidden) desbloquear() },350) }
+function bloquear(){ if(!CAND()) return; BLOQ=true; $('#candado').classList.add('on'); pedirHuella() }
 async function cambiarCandado(activar){
   const volver=()=>{const y=scrollY;rAjustes();window.scrollTo(0,y)};
   if(activar){
@@ -2062,8 +2068,9 @@ async function cambiarCandado(activar){
 $('#candBtn').onclick=desbloquear;
 $('#candSalir').onclick=async()=>{ try{localStorage.removeItem(CAND_KEY)}catch(e){} BLOQ=false; $('#candado').classList.remove('on'); await fbSalir(); mostrarSetup() };
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){ OCULTO=Date.now(); return }
+  if(document.hidden){ OCULTO=Date.now(); if(BLOQ&&CTRL){ CTRL.abort(); CTRL=null } return }
   if(CAND()&&!BLOQ&&OCULTO&&Date.now()-OCULTO>CAND_MIN*60000) bloquear();
+  else if(BLOQ&&!CTRL) pedirHuella();
 });
 if(CAND()) bloquear();
 /* ============ arranque ============ */
