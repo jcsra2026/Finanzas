@@ -1,6 +1,6 @@
 {
-  "name": "Mis Finanzas",
-  "short_name": "Finanzas",
+  "name": "Bolsillo",
+  "short_name": "Bolsillo",
   "description": "Control de gastos e ingresos",
   "lang": "es-MX",
   "start_url": "./",

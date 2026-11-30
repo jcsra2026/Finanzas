@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Mis Finanzas — versión Firebase (adaptada 2026-11-24).
+<!-- Bolsillo (antes Mis Finanzas) — versión Firebase (adaptada 2026-11-24).
      Usa Firebase Auth (inicio de sesión con Google) y Firestore del
      proyecto mis-finanzas-c3877; cada persona en usuarios/{uid}. -->
 <html lang="es">
@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F6F5FA">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121019">
-<title>Mis Finanzas</title>
+<title>Bolsillo</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -347,7 +347,7 @@ details.cat-block .subs{padding:0 0 10px 48px}
     <section class="view" id="v-ajustes"></section>
     <section class="view" id="v-setup">
       <div class="card" style="margin-top:8px">
-        <h2>Entrar a Mis Finanzas</h2>
+        <h2>Entrar a Bolsillo</h2>
         <p class="small muted" style="margin-top:0">Entra con tu cuenta de Google. Solo tu cuenta puede ver y cambiar tus datos.</p>
         <button class="btn pri" id="sOk" style="width:100%;margin-top:16px">Entrar con Google</button>
         <p class="small muted" id="sMsg"></p>
@@ -391,7 +391,7 @@ details.cat-block .subs{padding:0 0 10px 48px}
   <div class="voz-txt" id="vozTxt"></div>
   <div class="small muted" style="text-align:center;margin:10px 0 16px">Ej.: «Gasté 250 en Chedraui con la BBVA oro»</div>
   <button class="btn sec" id="vozCancel" style="width:100%">Cancelar</button></div></div>
-<div class="candado" id="candado"><img src="icon-192.png" alt=""><div class="cand-t">Mis Finanzas</div><button class="btn pri" id="candBtn">Desbloquear</button><div class="small muted" id="candMsg"></div><button class="link-btn" id="candSalir">Salir de la cuenta</button></div>
+<div class="candado" id="candado"><img src="icon-192.png" alt=""><div class="cand-t">Bolsillo</div><button class="btn pri" id="candBtn">Desbloquear</button><div class="small muted" id="candMsg"></div><button class="link-btn" id="candSalir">Salir de la cuenta</button></div>
 <script>try{if(localStorage.getItem('misfinanzas_candado'))document.getElementById('candado').classList.add('on')}catch(e){}
 /* si la app aún no terminó de cargar, el botón la vuelve a abrir */document.getElementById('candBtn').onclick=function(){location.reload()};</script>
 <div class="confirm-veil" id="confirmVeil"><div class="confirm-card"><div class="confirm-ic" id="confirmIc"></div><h3 class="confirm-tit" id="confirmTit"></h3><div class="confirm-msg" id="confirmMsg"></div><div class="confirm-btns"><button class="btn sec" id="confirmNo">Cancelar</button><button class="btn dan" id="confirmSi">Borrar</button></div></div></div>
@@ -400,7 +400,7 @@ details.cat-block .subs{padding:0 0 10px 48px}
 <script type="module">
 /* ============ Firebase ============ */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithCredential, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, query, where, limit, writeBatch, onSnapshot } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -422,8 +422,16 @@ const FB_READY = new Promise((res)=>{ const off = onAuthStateChanged(FB_AUTH, (u
 /* Cada cuenta tiene su propia carpeta: usuarios/{uid}/movimientos, categorias, ... */
 const uc=(nombre)=>collection(FB_DB,'usuarios',FB_AUTH.currentUser.uid,nombre);
 const ud=(nombre,id)=>doc(FB_DB,'usuarios',FB_AUTH.currentUser.uid,nombre,String(id));
-async function fbEntrar(){ await signInWithPopup(FB_AUTH, FB_PROVIDER); }
-async function fbSalir(){ fbDetenerEscucha(); await signOut(FB_AUTH); try{localStorage.removeItem('misfinanzas_cache_v1');localStorage.removeItem('misfinanzas_cola_v1');localStorage.removeItem('misfinanzas_candado')}catch(e){} D={mov:[],cat:[],sub:[],met:[],pre:[],rec:[],tar:[],hoy:''}; }
+/* ¿Corre dentro de la app de Android (Bolsillo)? Entonces usa las funciones nativas del celular */
+const NATIVO=!!(window.Capacitor&&((window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())||(window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='android')));
+const CP=NATIVO?(window.Capacitor.Plugins||{}):{};
+async function fbEntrar(){
+  if(NATIVO&&CP.FirebaseAuthentication){ // dentro de la app, Google no permite la ventana web: se usa el inicio de sesión nativo
+    const r=await CP.FirebaseAuthentication.signInWithGoogle();
+    const c=r&&r.credential; if(!c||!c.idToken) throw new Error('No se recibió la cuenta de Google');
+    await signInWithCredential(FB_AUTH, GoogleAuthProvider.credential(c.idToken, c.accessToken||null)); return }
+  await signInWithPopup(FB_AUTH, FB_PROVIDER); }
+async function fbSalir(){ fbDetenerEscucha(); if(NATIVO&&CP.FirebaseAuthentication){ try{ await CP.FirebaseAuthentication.signOut() }catch(e){} } await signOut(FB_AUTH); try{localStorage.removeItem('misfinanzas_cache_v1');localStorage.removeItem('misfinanzas_cola_v1');localStorage.removeItem('misfinanzas_candado')}catch(e){} D={mov:[],cat:[],sub:[],met:[],pre:[],rec:[],tar:[],hoy:''}; }
 
 /* ============ estado ============ */
 let D = {mov:[],cat:[],sub:[],met:[],pre:[],rec:[],tar:[],hoy:''};
@@ -1918,7 +1926,20 @@ function avisoVersion(){
 /* ============ captura por voz ============
    Tocas el micrófono, dices p. ej. "Gasté 250 en Chedraui con la BBVA oro" y se abre el
    formulario ya llenado para que lo revises y guardes. Usa el reconocimiento de voz de Chrome (necesita internet). */
-const RecVoz=window.SpeechRecognition||window.webkitSpeechRecognition;
+// dentro de la app se usa el reconocimiento de voz nativo de Android, con la misma forma que el del navegador
+class RecVozNativa{
+  constructor(){ this.lang='es-MX' }
+  async start(){ const SR=CP.SpeechRecognition;
+    try{ let pm=await SR.checkPermissions(); if(pm.speechRecognition!=='granted') pm=await SR.requestPermissions();
+      if(pm.speechRecognition!=='granted'){ this.onerror&&this.onerror({error:'not-allowed'}) }
+      else { this.onstart&&this.onstart(); const r=await SR.start({language:this.lang,maxResults:1,partialResults:false,popup:false});
+        const t=(r&&r.matches&&r.matches[0])||''; if(t&&this.onresult) this.onresult({resultIndex:0,results:[Object.assign([{transcript:t}],{isFinal:true})]}) } }
+    catch(e){ this.onerror&&this.onerror({error:/permis/i.test(String(e&&e.message))?'not-allowed':'no-speech'}) }
+    this.onend&&this.onend() }
+  stop(){ try{ CP.SpeechRecognition.stop() }catch(e){} }
+  abort(){ this.onend=null; this.stop() }
+}
+const RecVoz=NATIVO?(CP.SpeechRecognition?RecVozNativa:null):(window.SpeechRecognition||window.webkitSpeechRecognition);
 const sinAcentos=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const NUM_PAL={cero:0,un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,
   veinte:20,veintiuno:21,veintiun:21,veintidos:22,veintitres:23,veinticuatro:24,veinticinco:25,veintiseis:26,veintisiete:27,veintiocho:28,veintinueve:29,treinta:30,cuarenta:40,cincuenta:50,sesenta:60,setenta:70,ochenta:80,noventa:90,
@@ -2024,7 +2045,7 @@ function escucharVoz(){
   VOZ.onspeechend=()=>estado('Procesando…');
   VOZ.onresult=e=>{ let inter=''; for(let i=e.resultIndex;i<e.results.length;i++){ const r=e.results[i]; if(r.isFinal) final+=r[0].transcript; else inter+=r[0].transcript } txt.textContent=(final+' '+inter).trim() };
   VOZ.onnomatch=()=>{ fallo='No entendí lo que dijiste. Intenta de nuevo, más despacio.' };
-  VOZ.onerror=e=>{ fallo={'not-allowed':'Chrome no tiene permiso para el micrófono. Actívalo en Ajustes del teléfono → Aplicaciones → Chrome → Permisos → Micrófono, y en Chrome → Configuración → Configuración de sitios → Micrófono.',
+  VOZ.onerror=e=>{ fallo={'not-allowed':NATIVO?'Bolsillo no tiene permiso para el micrófono. Actívalo en Ajustes del teléfono → Aplicaciones → Bolsillo → Permisos → Micrófono.':'Chrome no tiene permiso para el micrófono. Actívalo en Ajustes del teléfono → Aplicaciones → Chrome → Permisos → Micrófono, y en Chrome → Configuración → Configuración de sitios → Micrófono.',
       'service-not-allowed':'El servicio de voz de Google no está disponible en este teléfono. Revisa que la app "Google" esté instalada y activada.',
       'network':'No hay conexión con el servicio de voz de Google.','no-speech':'No escuché nada. Toca el micrófono y habla enseguida.',
       'audio-capture':'No encontré el micrófono o lo está usando otra app.','language-not-supported':'El idioma español (México) no está disponible para dictar.'}[e.error]||('No se pudo dictar (código: '+e.error+')') };
@@ -2050,7 +2071,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='66';
+const APP_VER='67';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
@@ -2059,6 +2080,7 @@ const b64d=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 let BLOQ=false, OCULTO=0, CTRL=null;
 async function verificarHuella(signal){
   const c=CAND(); if(!c) return true;
+  if(NATIVO&&CP.NativeBiometric){ await CP.NativeBiometric.verifyIdentity({reason:'Desbloquear Bolsillo',title:'Bolsillo',subtitle:'Usa tu huella o el PIN del celular',useFallback:true,maxAttempts:3}); return true }
   await navigator.credentials.get({publicKey:{challenge:azar(32),allowCredentials:[{type:'public-key',id:b64d(c.id),transports:['internal']}],userVerification:'required',timeout:60000},signal});
   return true;
 }
@@ -2074,8 +2096,8 @@ async function desbloquear(){
     // Si Android rechaza al instante (sin mostrar la huella), suele quedar "atorado" un intento anterior:
     // recargar la app lo limpia (es lo mismo que cerrarla y abrirla). Máximo una vez cada 30 s.
     let ult=0; try{ ult=+sessionStorage.getItem('mf_recarga_huella')||0 }catch(_){}
-    if(Date.now()-t0<1500&&Date.now()-ult>30000){ try{ sessionStorage.setItem('mf_recarga_huella',String(Date.now())) }catch(_){} $('#candMsg').textContent='Un momento…'; setTimeout(()=>location.reload(),300); return }
-    $('#candMsg').textContent='No se pudo verificar'+(e&&e.name?' ('+e.name+')':'') }
+    if(!NATIVO&&Date.now()-t0<1500&&Date.now()-ult>30000){ try{ sessionStorage.setItem('mf_recarga_huella',String(Date.now())) }catch(_){} $('#candMsg').textContent='Un momento…'; setTimeout(()=>location.reload(),300); return }
+    $('#candMsg').textContent='No se pudo verificar'+(!NATIVO&&e&&e.name?' ('+e.name+')':'') }
   finally{ clearTimeout(lim); if(CTRL===ctrl) CTRL=null }
 }
 // pide la huella solo cuando la app ya está al frente
@@ -2083,12 +2105,19 @@ function pedirHuella(){ clearTimeout(pedirHuella._t); pedirHuella._t=setTimeout(
 function bloquear(){ if(!CAND()) return; BLOQ=true; $('#candado').classList.add('on'); pedirHuella() }
 async function cambiarCandado(activar){
   const volver=()=>{const y=scrollY;rAjustes();window.scrollTo(0,y)};
+  if(activar&&NATIVO&&CP.NativeBiometric){
+    let ok=false; try{ ok=!!(await CP.NativeBiometric.isAvailable({useFallback:true})).isAvailable }catch(e){}
+    if(!ok){ toast('Este dispositivo no lo permite'); return volver() }
+    try{ await CP.NativeBiometric.verifyIdentity({reason:'Activar el bloqueo de Bolsillo',title:'Bolsillo',subtitle:'Confirma con tu huella o PIN',useFallback:true}); store.set(CAND_KEY,{nativo:1}); toast('Bloqueo activado') }
+    catch(e){ toast('No se activó') }
+    return volver();
+  }
   if(activar){
     let ok=false; try{ ok=!!window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable() }catch(e){}
     if(!ok){ toast('Este dispositivo no lo permite'); return volver() }
     const u=FB_AUTH.currentUser;
-    const crear=sel=>navigator.credentials.create({publicKey:{challenge:azar(32),rp:{name:'Mis Finanzas',id:location.hostname},
-        user:{id:azar(16),name:(u&&u.email)||'Mis Finanzas',displayName:'Mis Finanzas'},
+    const crear=sel=>navigator.credentials.create({publicKey:{challenge:azar(32),rp:{name:'Bolsillo',id:location.hostname},
+        user:{id:azar(16),name:(u&&u.email)||'Bolsillo',displayName:'Bolsillo'},
         pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
         authenticatorSelection:sel,attestation:'none',timeout:60000}});
     let cred=null;
