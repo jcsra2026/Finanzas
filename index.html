@@ -2075,13 +2075,15 @@ function interpretarVoz(texto){
     if(!o&&libres.length) o=libres.shift().val; if(!d&&libres.length) d=libres.shift().val;
   }else{
     // método: con pista "con ..."; si el mismo nombre es lugar ("en Costco"), es subcategoría
-    let m=mets.find(c=>CUE_MET.test(antes(c)))||mets.find(c=>!subs.some(s=>mismaPos(s,c)));
+    // si dijiste la categoría ("inversión 50 Didi"), una subcategoría de OTRA categoría no cuenta: ese nombre es la cuenta
+    const kExp=catsM.find(c=>!mets.some(x=>mismaPos(x,c))&&!subs.some(x=>mismaPos(x,c))), deEsaCat=c=>!kExp||c.val.cat===kExp.val.nombre;
+    let m=mets.find(c=>CUE_MET.test(antes(c)))||mets.find(c=>!subs.some(s=>mismaPos(s,c)&&deEsaCat(s)));
     if(!m&&t==='Ingreso') m=mets[0];
     o=m?m.val:'';
-    const s=subs.filter(c=>!(m&&mismaPos(c,m))&&D.cat.some(k=>k.nombre===c.val.cat&&k.tipo===t)).concat(subs.filter(c=>!(m&&mismaPos(c,m))));
+    const s=subs.filter(c=>deEsaCat(c)&&!(m&&mismaPos(c,m))&&D.cat.some(k=>k.nombre===c.val.cat&&k.tipo===t)).concat(subs.filter(c=>deEsaCat(c)&&!(m&&mismaPos(c,m))));
     if(s.length){ const opciones=D.sub.filter(x=>sinAcentos(x.nombre)===sinAcentos(s[0].val.nombre)); const u=uso(x=>true,'c',365);
       sub=opciones.sort((a,b)=>(u[b.cat]||0)-(u[a.cat]||0))[0]; cat=sub.cat }
-    if(!cat){ const k=catsM.find(c=>c.val.tipo===t)||catsM[0]; if(k){ cat=k.val.nombre; if(k.val.tipo!==t&&t==='Gasto') t=k.val.tipo } }
+    if(!cat){ const k=kExp||catsM.find(c=>c.val.tipo===t)||catsM[0]; if(k){ cat=k.val.nombre; if(k.val.tipo!==t&&t==='Gasto') t=k.val.tipo } }
     if(cat){ const tc=(D.cat.find(k=>k.nombre===cat)||{}).tipo; if(tc&&tc!=='Transferencia'&&tc!==t&&t==='Gasto') t=tc }
     if(!o){ o=masUsado(x=>x.t===t&&(!cat||x.c===cat),'o')||masUsado(x=>x.t===t,'o') }
   }
@@ -2128,7 +2130,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='69';
+const APP_VER='70';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
