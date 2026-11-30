@@ -561,8 +561,8 @@ aplicarApariencia();
    presupuestos, recurrentes, tarjetas y config/app. */
 const FB_COLS={cat:'categorias',sub:'subcategorias',met:'metodos',pre:'presupuestos',rec:'recurrentes',tar:'tarjetas'};
 // Movimiento: claves cortas de la app <-> campos de Firestore
-const MOV_A_FB=m=>({id:m.id,fecha:m.f,tipo:m.t,categoria:m.c,subcategoria:m.s||'',metodo_origen:m.o,metodo_destino:m.d||'',importe:Number(m.m),nota:(m.n||'').trim()});
-const MOV_DE_FB=d=>{const x=d.data();return {id:d.id,f:x.fecha,t:x.tipo,c:x.categoria,s:x.subcategoria||'',o:x.metodo_origen,d:x.metodo_destino||'',m:x.importe,n:x.nota||''}};
+const MOV_A_FB=m=>({id:m.id,fecha:m.f,tipo:m.t,categoria:m.c,subcategoria:m.s||'',metodo_origen:m.o,metodo_destino:m.d||'',importe:Number(m.m),nota:(m.n||'').trim(),...(m.ts?{creado:m.ts}:{})});
+const MOV_DE_FB=d=>{const x=d.data();return {id:d.id,f:x.fecha,t:x.tipo,c:x.categoria,s:x.subcategoria||'',o:x.metodo_origen,d:x.metodo_destino||'',m:x.importe,n:x.nota||'',ts:x.creado||0}};
 const CAT_DE_FB={
   cat:d=>{const x=d.data();return {id:d.id,nombre:x.nombre,tipo:x.tipo,icono:x.icono||'',color:x.color||''}},
   sub:d=>{const x=d.data();return {id:d.id,nombre:x.nombre,cat:x.categoria}},
@@ -885,8 +885,8 @@ function uso(filtro,clave,dias=120){ // frecuencia de uso reciente para ordenar 
 }
 function masUsado(filtro,clave){ // lo más usado, dando prioridad a lo reciente (60 días; si no hay, 1 año)
   for(const d of [60,365]){const u=uso(filtro,clave,d);const k=Object.keys(u).sort((a,b)=>u[b]-u[a])[0];if(k)return k}return ''}
-function ordenarRecientes(arr){ // por fecha y, dentro del mismo día, el último capturado primero
-  const pos=new Map(D.mov.map((x,i)=>[x,i])); return [...arr].sort((a,b)=>b.f.localeCompare(a.f)||(pos.get(b)-pos.get(a)))}
+function ordenarRecientes(arr){ // por fecha y, dentro del mismo día, el último capturado primero (según la hora en que se capturó)
+  const pos=new Map(D.mov.map((x,i)=>[x,i])); return [...arr].sort((a,b)=>b.f.localeCompare(a.f)||((b.ts||0)-(a.ts||0))||(pos.get(b)-pos.get(a)))}
 function ordenarPorUso(lista,c){return [...lista].sort((a,b)=>(c[b]||0)-(c[a]||0)||a.localeCompare(b,'es'))}
 function subcatsDe(cat){return [...new Set(D.sub.filter(s=>s.cat===cat).map(s=>s.nombre))]}
 function catsDe(tipo){return [...new Set(D.cat.filter(c=>c.tipo===tipo).map(c=>c.nombre))]}
@@ -1919,7 +1919,7 @@ async function guardar(otro){
   if(nuevo){ const c=F.t==='Transferencia'?'Transferencia':F.c, r=Math.round(imp*100)/100;
     const dup=D.mov.find(x=>x.t===F.t&&x.f===F.f&&x.c===c&&Math.abs(x.m-r)<0.005);
     if(dup&&!(await confirmar(`Ya registraste ${dup.s||dup.c} por ${fmt(dup.m)} el ${diaTexto(dup.f).toLowerCase()} (${dup.o}).\n\n¿Guardarlo otra vez?`,'Guardar','pri'))) return; }
-  const m={id:F.id||('n'+Date.now().toString(36)),f:F.f,t:F.t,c:F.t==='Transferencia'?'Transferencia':F.c,s:F.s||'',o:F.o,d:F.t==='Transferencia'?F.d:'',m:Math.round(imp*100)/100,n:(F.n||'').trim()};
+  const m={id:F.id||('n'+Date.now().toString(36)),f:F.f,t:F.t,c:F.t==='Transferencia'?'Transferencia':F.c,s:F.s||'',o:F.o,d:F.t==='Transferencia'?F.d:'',m:Math.round(imp*100)/100,n:(F.n||'').trim(),ts:F.ts||(nuevo?Date.now():0)};
   // actualización optimista
   const i=D.mov.findIndex(x=>x.id===m.id); if(i>=0) D.mov[i]=m; else D.mov.push(m);
   const rec=F._rec?D.rec.find(x=>x.id===F._rec):null, sig=rec?avanzar(rec.prox,rec.frec,rec.dia):'';
@@ -2130,7 +2130,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='70';
+const APP_VER='71';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
