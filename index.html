@@ -348,7 +348,8 @@ details.cat-block .subs{padding:0 0 10px 48px}
   /* Inicio y Reportes: tarjetas en 2 columnas */
   #v-inicio.on,#repBody{columns:2;column-gap:16px}
   #repBody>*{column-span:all}
-  #repBody>.card~*{column-span:none}
+  #repBody>.card{column-span:none}
+  #repBody>.card.ancho{column-span:all}
   #v-inicio>*{column-span:all}
   #v-inicio>.month+.card~*{column-span:none}
   #v-inicio .card,#repBody .card{break-inside:avoid}
@@ -1237,7 +1238,7 @@ function rResumen(el){
   const pm={};f.filter(x=>x.t==='Gasto').forEach(x=>pm[x.o]=(pm[x.o]||0)+x.m);const pmL=Object.entries(pm).sort((a,b)=>b[1]-a[1]);
   el.innerHTML=`<div class="chips per">${[['mes','Mes'],['3m','3 meses'],['6m','6 meses'],['anio','Este año'],['todo','Todo']].map(([k,l])=>`<button class="chip ${S.rep===k?'on':''}" data-r="${k}">${l}</button>`).join('')}</div>
   ${S.rep==='mes'?monthBar():`<div class="small muted" style="padding:0 4px 8px">${mesNombre(desde)} – ${mesNombre(hasta)}</div>`}
-  <div class="card"><h2>Balance del periodo</h2><div class="hero">
+  <div class="card ancho"><h2>Balance del periodo</h2><div class="hero">
     <div class="stat big"><b class="num ${ing-gas>=0?'ing':'gas'}">${fmt(ing-gas)}</b></div>
     <div class="stat"><small>Ingresos</small><b class="num ing">${fmt(ing)}</b></div>
     <div class="stat"><small>Gastos</small><b class="num gas">${fmt(gas)}</b>${nMeses>1?`<div class="delta muted">Promedio ${fmt0(gas/nMeses)}/mes</div>`:''}</div>
@@ -2127,7 +2128,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='68';
+const APP_VER='69';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
