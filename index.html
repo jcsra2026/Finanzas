@@ -2050,7 +2050,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='65';
+const APP_VER='66';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
@@ -2067,8 +2067,15 @@ async function desbloquear(){
   if(CTRL) CTRL.abort();
   const ctrl=new AbortController(); CTRL=ctrl; const lim=setTimeout(()=>ctrl.abort(),25000);
   $('#candMsg').textContent='';
+  const t0=Date.now();
   try{ await verificarHuella(ctrl.signal); if(CTRL===ctrl){ $('#candado').classList.remove('on'); BLOQ=false } }
-  catch(e){ if(CTRL===ctrl) $('#candMsg').textContent=ctrl.signal.aborted?'Toca Desbloquear':'No se pudo verificar' }
+  catch(e){ if(CTRL!==ctrl) return;
+    if(ctrl.signal.aborted){ $('#candMsg').textContent='Toca Desbloquear'; return }
+    // Si Android rechaza al instante (sin mostrar la huella), suele quedar "atorado" un intento anterior:
+    // recargar la app lo limpia (es lo mismo que cerrarla y abrirla). Máximo una vez cada 30 s.
+    let ult=0; try{ ult=+sessionStorage.getItem('mf_recarga_huella')||0 }catch(_){}
+    if(Date.now()-t0<1500&&Date.now()-ult>30000){ try{ sessionStorage.setItem('mf_recarga_huella',String(Date.now())) }catch(_){} $('#candMsg').textContent='Un momento…'; setTimeout(()=>location.reload(),300); return }
+    $('#candMsg').textContent='No se pudo verificar'+(e&&e.name?' ('+e.name+')':'') }
   finally{ clearTimeout(lim); if(CTRL===ctrl) CTRL=null }
 }
 // pide la huella solo cuando la app ya está al frente
