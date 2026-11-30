@@ -328,6 +328,44 @@ details.cat-block summary{list-style:none;display:flex;align-items:center;gap:10
 details.cat-block summary::-webkit-details-marker{display:none}
 details.cat-block .subs{padding:0 0 10px 48px}
 @media (min-width:700px){ .hero{grid-template-columns:1fr 1fr 1fr}.hero .big{grid-column:auto} }
+
+/* ===== Laptop / pantallas grandes ===== */
+@media (min-width:1024px){
+  :root{--side:236px}
+  nav.bottom{top:0;bottom:0;right:auto;width:var(--side);flex-direction:column;justify-content:flex-start;align-items:stretch;gap:2px;padding:22px 14px;border-top:0;border-right:1px solid var(--line)}
+  nav.bottom::before{content:'Bolsillo';font-size:20px;font-weight:800;letter-spacing:-.02em;color:var(--ink,inherit);padding:0 10px 6px;order:-2}
+  nav.bottom button{flex-direction:row;justify-content:flex-start;gap:10px;min-width:0;padding:4px 6px;font-size:15px;opacity:.85;border-radius:12px}
+  nav.bottom button:hover{background:color-mix(in srgb,var(--acc) 8%,transparent)}
+  nav.bottom button .ni{width:44px;height:34px}
+  nav.bottom .fab{order:-1;width:100%;height:46px;border-radius:14px;margin:14px 0 18px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:700}
+  nav.bottom .fab:hover{background:var(--acc);filter:brightness(1.08)}
+  nav.bottom .fab svg{width:22px;height:22px}
+  nav.bottom .fab::after{content:'Nuevo movimiento'}
+  .app{margin-left:var(--side);max-width:none;padding-bottom:40px}
+  header.top,main{max-width:1180px;margin:0 auto;padding-left:32px;padding-right:32px}
+  header.top{padding-top:18px;padding-bottom:12px}
+  header.top h1{font-size:24px}
+  /* Inicio y Reportes: tarjetas en 2 columnas */
+  #v-inicio.on,#repBody{columns:2;column-gap:16px}
+  #repBody>*{column-span:all}
+  #repBody>.card~*{column-span:none}
+  #v-inicio>*{column-span:all}
+  #v-inicio>.month+.card~*{column-span:none}
+  #v-inicio .card,#repBody .card{break-inside:avoid}
+  /* Movimientos y Cuentas: más cómodos de leer, sin estirarse de más */
+  #v-cuentas.on{columns:2;column-gap:16px}
+  #v-cuentas>*{column-span:all}
+  #v-cuentas>.card~*{column-span:none}
+  #v-cuentas .card{break-inside:avoid}
+  .item:hover{background:color-mix(in srgb,var(--card) 92%,var(--acc))}
+  /* Formularios: ventana centrada en lugar de pantalla completa */
+  .sheet{top:4vh;bottom:4vh;height:auto;left:calc(50% + var(--side)/2 - 320px);right:auto;width:640px;border-radius:20px;overflow:hidden;box-shadow:0 0 0 100vmax rgba(8,6,16,.6),0 24px 60px rgba(0,0,0,.5);border:1px solid var(--line)}
+  .sheet.on{animation:ventana .22s cubic-bezier(.2,.8,.2,1)}.sheet.saliendo{animation:ventanaSale .16s ease-in forwards}
+  @keyframes ventana{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+  @keyframes ventanaSale{to{opacity:0;transform:scale(.97)}}
+  .sheet .kp{grid-template-columns:repeat(4,1fr)}
+  .sheet .kp button{height:48px}
+}
 </style>
 </head>
 <body>
@@ -357,11 +395,11 @@ details.cat-block .subs{padding:0 0 10px 48px}
 </div>
 
 <nav class="bottom">
-  <button data-v="inicio" class="on"><span class="ni"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>Inicio</button>
-  <button data-v="movs"><span class="ni"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span>Movimientos</button>
-  <button class="fab" id="fab" aria-label="Nuevo movimiento"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-  <button data-v="cuentas"><span class="ni"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg></span>Cuentas</button>
-  <button data-v="reportes"><span class="ni"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Reportes</button>
+  <button data-v="inicio" class="on" title="Inicio (1)"><span class="ni"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>Inicio</button>
+  <button data-v="movs" title="Movimientos (2) · Buscar (/)"><span class="ni"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span>Movimientos</button>
+  <button class="fab" id="fab" aria-label="Nuevo movimiento" title="Nuevo movimiento (N)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button data-v="cuentas" title="Cuentas (3)"><span class="ni"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg></span>Cuentas</button>
+  <button data-v="reportes" title="Reportes (4)"><span class="ni"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Reportes</button>
 </nav>
 
 <!-- Formulario de movimiento -->
@@ -1228,7 +1266,7 @@ function ponerTitulo(){
 function abrirMenuRep(){
   const r=$('header.top').getBoundingClientRect();
   const veil=document.createElement('div'); veil.className='rep-veil'; veil.id='repVeil'; veil.onclick=()=>cerrarMenuRep();
-  const m=document.createElement('div'); m.className='rep-menu'; m.id='repMenu'; m.style.top=(r.bottom-2)+'px'; veil.style.top=r.bottom+'px';
+  const m=document.createElement('div'); m.className='rep-menu'; m.id='repMenu'; m.style.top=(r.bottom-2)+'px'; m.style.left=Math.max(16,r.left-12)+'px'; veil.style.top=r.bottom+'px';
   m.innerHTML=REP_TABS.map(([k,l])=>`<button class="${S.repTab===k?'on':''}" data-rt="${k}">${l}</button>`).join('');
   m.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{ const k=b.dataset.rt; cerrarMenuRep(); if(k===S.repTab) return; S.repTab=k; S.repAnim=1; rReportes(); ponerTitulo(); window.scrollTo(0,0) });
   history.pushState({v:S.view,d:nivel()+1,menu:1},''); document.body.append(veil,m); const sel=$('#repSel'); if(sel) sel.classList.add('open');
@@ -1696,6 +1734,24 @@ function abrirForm(m){
 }
 function cerrarForm(){cerrarModal('sheet')}
 $('#sheetClose').onclick=cerrarForm;
+/* ---- Teclado físico (laptop): atajos y escribir importes ---- */
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing) return;
+  const t=e.target, escribiendo=t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+  if(kpAbierto()&&KP&&!escribiendo){
+    const k={'Enter':'✓','=':'=','Backspace':'⌫','Delete':'C','c':'C','C':'C','+':'+','-':'−','*':'×','x':'×','/':'÷','%':'%','.':'.',',':'.'}[e.key]||(/^\d$/.test(e.key)?e.key:null);
+    if(e.key==='Escape'){ e.preventDefault(); cerrarKp(); return }
+    if(k){ e.preventDefault(); kpTecla(k); return }
+  }
+  const st=history.state||{};
+  if(e.key==='Escape'){ if(escribiendo&&t.blur) t.blur(); if(st.modal||st.kp||st.menu||st.det){ e.preventDefault(); history.back() } return }
+  if(escribiendo||BLOQ||S.view==='setup'||st.modal) return;
+  const nav=v=>{const b=document.querySelector('nav.bottom [data-v="'+v+'"]'); if(b) b.click()};
+  if(e.key==='n'||e.key==='N'){ e.preventDefault(); $('#fab').click() }
+  else if(e.key==='/'){ e.preventDefault(); if(S.view!=='movs') nav('movs'); setTimeout(()=>{const q=$('#q'); if(q){ q.focus(); const r=document.createRange(); r.selectNodeContents(q); r.collapse(false); const se=getSelection(); se.removeAllRanges(); se.addRange(r) }},S.view==='movs'?0:380) }
+  else if(/^[1-4]$/.test(e.key)) nav(['inicio','movs','cuentas','reportes'][+e.key-1]);
+});
+
 
 /* Campos editables (data-ce): se comportan como <input> (tienen .value) pero Chrome no les pone su barra de autocompletar */
 function limpiarNumero(t,modo){ if(modo==='numeric') return String(t).replace(/[^0-9]/g,''); if(modo==='signed'){ const neg=/^\s*-/.test(t); return (neg?'-':'')+limpiarImporte(t) } return limpiarImporte(t) }
@@ -2071,7 +2127,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='67';
+const APP_VER='68';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
