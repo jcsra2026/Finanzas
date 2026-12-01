@@ -373,7 +373,7 @@ details.cat-block .subs{padding:0 0 10px 48px}
 .per-menu{width:min(70%,240px)}.per-menu button small{display:block;font-size:calc(12px*var(--fs));opacity:.7;font-weight:400;margin-top:1px}
 .rango{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.rango label{background:var(--card);box-shadow:var(--shadow);border-radius:12px;padding:6px 12px}.rango span{display:block;font-size:calc(11px*var(--fs));color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}.rango input{width:100%;border:0;background:none;padding:2px 0 0;font:inherit;color:inherit;height:30px;color-scheme:light dark}
 /* ---- calendario propio ---- */
-.cal-in{cursor:pointer;caret-color:transparent;padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238E89A6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='17' rx='3'/%3E%3Cpath d='M3 9h18M8 2v4M16 2v4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:18px}
+.cal-in:focus,.cal-in:focus-visible{outline:none}.cal-in{cursor:pointer;caret-color:transparent;padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238E89A6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='17' rx='3'/%3E%3Cpath d='M3 9h18M8 2v4M16 2v4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:18px}
 .rango .cal-in{padding-right:24px;background-position:right 0 center;background-size:16px}
 .cal-veil{position:fixed;inset:0;z-index:95;background:rgba(10,8,20,.5);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}.cal-veil.pop{background:rgba(10,8,20,.18);backdrop-filter:none;-webkit-backdrop-filter:none}
 .cal{position:fixed;left:0;right:0;bottom:0;z-index:96;background:var(--pop);color:var(--ink);border-radius:28px 28px 0 0;padding:8px 16px calc(env(safe-area-inset-bottom) + 14px);box-shadow:var(--pop-shadow);max-width:520px;margin:0 auto;user-select:none;-webkit-user-select:none}
@@ -388,11 +388,11 @@ details.cat-block .subs{padding:0 0 10px 48px}
 .cal-flechas{display:flex;gap:6px}.cal-flechas button,.cal-anio button{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--acc-soft);color:var(--acc)}
 .cal-flechas svg,.cal-anio svg{width:20px;height:20px}
 .cal svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.cal-vp{touch-action:pan-y;overflow:hidden;min-height:300px}.cal.pop .cal-vp{min-height:272px}
-.cal-sem,.cal-grid{display:grid;grid-template-columns:repeat(7,1fr)}
+.cal-vp{touch-action:pan-y;overflow:hidden;min-height:300px;padding:6px 8px;margin:0 -8px}.cal.pop .cal-vp{min-height:272px}
+.cal-sem,.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 .cal-sem span{text-align:center;font-size:calc(12px*var(--fs));font-weight:600;color:var(--muted);padding:4px 0 6px}
-.cal-d{height:46px;display:grid;place-items:center;position:relative;font-size:calc(15px*var(--fs));color:var(--ink)}.cal.pop .cal-d{height:40px}
-.cal-d span{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;position:relative;z-index:1;transition:background .15s,color .15s,transform .15s}.cal.pop .cal-d span{width:36px;height:36px}
+.cal-d{height:46px;display:grid;place-items:center;position:relative;min-width:0;padding:0;margin:0;font-size:calc(15px*var(--fs));color:var(--ink)}.cal.pop .cal-d{height:40px}
+.cal-d span{width:min(42px,100%);height:auto;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;position:relative;z-index:1;transition:background .15s,color .15s,transform .15s}.cal.pop .cal-d span{width:36px;height:36px}
 .cal-d:hover span{background:color-mix(in srgb,var(--acc) 14%,transparent)}
 .cal-d:active span{transform:scale(.9)}
 .cal-d.fuera{color:var(--muted);opacity:.45}
@@ -1839,14 +1839,15 @@ const CAL_MESES=MESES.map(m=>m.toLowerCase());
 const calPartes=f=>f.split('-').map(Number);
 const calFecha=(y,m,d)=>{const t=new Date(y,m-1,d);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
 const calDow=f=>{const [y,m,d]=calPartes(f);return new Date(y,m-1,d).getDay()};
-const calTexto=f=>{ if(!f) return ''; const [y,m,d]=calPartes(f); return CAL_DIAS[calDow(f)].slice(0,3)+', '+d+' '+CAL_MESES[m-1].slice(0,3)+' '+y };
+const calTexto=(f,corta)=>{ if(!f) return ''; const [y,m,d]=calPartes(f); return (corta?'':CAL_DIAS[calDow(f)].slice(0,3)+', ')+d+' '+CAL_MESES[m-1].slice(0,3)+' '+y };
 const CAL_VAL=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
 function calMejorar(el){
   if(el.dataset.cal) return; el.dataset.cal='1';
   let iso=el.getAttribute('value')||CAL_VAL.get.call(el)||'';
   el.type='text'; el.readOnly=true; el.setAttribute('inputmode','none'); el.classList.add('cal-in'); el.setAttribute('aria-haspopup','dialog');
   if(!el.placeholder) el.placeholder='Elegir fecha';
-  Object.defineProperty(el,'value',{configurable:true,get:()=>iso,set:v=>{iso=/^\d{4}-\d\d-\d\d$/.test(v||'')?v:''; CAL_VAL.set.call(el,calTexto(iso))}});
+  const corta=!!el.closest('.rango');   // en los campos angostos (Desde/Hasta) sin el día de la semana
+  Object.defineProperty(el,'value',{configurable:true,get:()=>iso,set:v=>{iso=/^\d{4}-\d\d-\d\d$/.test(v||'')?v:''; CAL_VAL.set.call(el,calTexto(iso,corta))}});
   el.value=iso;
   const abrir=e=>{ e.preventDefault(); abrirCal(el) };
   el.addEventListener('click',abrir);
@@ -1866,11 +1867,11 @@ function abrirCal(el){
     const hoy=D.hoy||hoyLocal(), sel=el.value||'';
     const min=el.getAttribute('min')||'', max=el.getAttribute('max')||'';
     CAL={el,sel,cur:sel||hoy,mes:(sel||hoy).slice(0,7),vista:'dias',anio:+(sel||hoy).slice(0,4),min,max,hoy,
-      banda:el.id==='rHasta'?['ini',S.desde]:el.id==='rDesde'?['fin',S.hasta]:null};
+      banda:null};
     const ancho=matchMedia('(min-width:700px)').matches;
     const veil=document.createElement('div'); veil.id='calVeil'; veil.className='cal-veil'+(ancho?' pop':''); veil.onclick=()=>cerrarCal();
     const c=document.createElement('div'); c.id='cal'; c.className='cal'+(ancho?' pop':''); c.setAttribute('role','dialog'); c.setAttribute('aria-label','Elegir '+calEtiqueta(el).toLowerCase());
-    c.innerHTML=`${ancho?'':'<div class="cal-asa"></div>'}<div class="cal-top"><div class="cal-lbl">${esc(calEtiqueta(el))}</div><div class="cal-sel" id="calSel"></div></div>
+    c.innerHTML=`${ancho?'':'<div class="cal-asa"></div>'}<div class="cal-top"><div class="cal-lbl">Fecha</div><div class="cal-sel" id="calSel"></div></div>
       <div class="cal-nav"><button class="cal-mes" id="calMes"><span id="calMesT"></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
         <div class="cal-flechas"><button id="calAnt" aria-label="Mes anterior"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><button id="calSig" aria-label="Mes siguiente"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div></div>
       <div class="cal-vp" id="calVp"></div>
@@ -2330,7 +2331,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='73';
+const APP_VER='74';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
