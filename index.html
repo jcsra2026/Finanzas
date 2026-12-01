@@ -367,6 +367,11 @@ details.cat-block .subs{padding:0 0 10px 48px}
   .sheet .kp{grid-template-columns:repeat(4,1fr)}
   .sheet .kp button{height:48px}
 }
+.busca-fila{display:flex;gap:8px;align-items:stretch;margin-bottom:10px}.busca-fila .search{flex:1;min-width:0;margin-bottom:0}
+.per-btn{display:flex;align-items:center;gap:6px;flex:none;max-width:46%;padding:0 10px 0 12px;border-radius:12px;background:var(--card);box-shadow:var(--shadow);font-weight:600;font-size:calc(13px*var(--fs))}
+.per-btn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.per-btn svg{width:18px;height:18px;flex:none;color:var(--acc)}.per-btn .car{width:16px;height:16px;color:var(--muted);transition:transform .28s}.per-btn.open .car{transform:rotate(180deg)}
+.per-menu{width:min(70%,240px)}.per-menu button small{display:block;font-size:calc(12px*var(--fs));opacity:.7;font-weight:400;margin-top:1px}
+.rango{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.rango label{background:var(--card);box-shadow:var(--shadow);border-radius:12px;padding:6px 12px}.rango span{display:block;font-size:calc(11px*var(--fs));color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}.rango input{width:100%;border:0;background:none;padding:2px 0 0;font:inherit;color:inherit;height:30px;color-scheme:light dark}
 </style>
 </head>
 <body>
@@ -475,7 +480,7 @@ async function fbSalir(){ fbDetenerEscucha(); if(NATIVO&&CP.FirebaseAuthenticati
 /* ============ estado ============ */
 let D = {mov:[],cat:[],sub:[],met:[],pre:[],rec:[],tar:[],hoy:''};
 function normalizar(){['mov','cat','sub','met','pre','rec','tar'].forEach(k=>{if(!Array.isArray(D[k]))D[k]=[]});if(!D.cfg||typeof D.cfg!=='object')D.cfg={}}
-const S = {view:'inicio', mes:'', q:'', tipo:'', acc:'', cat:'', sub:'', rep:'mes', repOpen:{}, form:null, scroll:{}, despues:null};
+const S = {view:'inicio', mes:'', q:'', per:'', desde:'', hasta:'', tipo:'', acc:'', cat:'', sub:'', rep:'mes', repOpen:{}, form:null, scroll:{}, despues:null};
 const CACHE_KEY='misfinanzas_cache_v1', QUEUE_KEY='misfinanzas_cola_v1';
 const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const COL_ORDEN=['#DC2626','#EA580C','#CA8A04','#65A30D','#16A34A','#0D9488','#0891B2','#2563EB','#6D28D9','#9333EA','#C026D3','#DB2777'];
@@ -904,6 +909,7 @@ function nivel(){return (history.state&&history.state.d)||0}
 function ir(v,desdeAtras,pestana){
   clearTimeout(vigilarPestana._t);
   // pestana=true: se tocó una pestaña de abajo. Si no, es un "detalle" (tocaste algo dentro de una página) y "atrás" regresa a esa página.
+  if(v==='movs'&&v!==S.view&&!desdeAtras) S.per='';   // al entrar a Movimientos se empieza por el mes
   if(!desdeAtras&&v!==S.view&&S.view!=='setup'){
     S.scroll[S.view]=scrollY;
     if(pestana&&v==='inicio'){ if(nivel()>0){ S.animPestana=true; S.despues=null; history.go(-nivel()); vigilarPestana(v); return } }
@@ -1161,17 +1167,45 @@ function presupuestoHTML(byC){
   <div style="border-top:1px solid var(--line);margin-top:6px;padding-top:4px">${rows.map(fila).join('')}</div></div>`;
 }
 
+/* ---- periodo de Movimientos: Mes, 3 meses, 6 meses, Este año, Todo o un rango de fechas ---- */
+const PER_OPC=[['mes','Mes'],['3m','3 meses'],['6m','6 meses'],['anio','Este año'],['todo','Todo'],['rango','Rango de fechas']];
+const perActual=()=>S.per||(S.q.trim()?'todo':'mes');   // sin elegir: al buscar, todo; sin buscar, el mes
+function perRango(){ const p=perActual(), hm=(D.hoy||hoyLocal()).slice(0,7);
+  return p==='mes'?[S.mes+'-01',S.mes+'-31']:p==='3m'?[mesAdd(hm,-2)+'-01',hm+'-31']:p==='6m'?[mesAdd(hm,-5)+'-01',hm+'-31']
+    :p==='anio'?[hm.slice(0,4)+'-01-01',hm+'-31']:p==='rango'?[S.desde||'0000',S.hasta||'9999']:null }
+const fDM=f=>{const p=partes(f);return p[2]+' '+mesCorto(f.slice(0,7)).toLowerCase()};
+function perEtiqueta(){ const p=perActual(); return p==='rango'?(S.desde&&S.hasta?fDM(S.desde)+' – '+fDM(S.hasta):'Rango'):(PER_OPC.find(x=>x[0]===p)||[0,'Mes'])[1] }
+function perLeyenda(){ const p=perActual(), r=perRango(); if(!r) return 'Buscando en todos los meses';
+  if(p==='rango') return 'Del '+fDM(r[0])+' al '+fDM(r[1])+' '+r[1].slice(0,4);
+  const a=mesNombre(r[0].slice(0,7)); return (r[0].slice(0,4)===r[1].slice(0,4)?a.replace(/ \d{4}$/,''):a)+' – '+mesNombre(r[1].slice(0,7)) }
+function abrirMenuPer(btn){
+  const r=btn.getBoundingClientRect();
+  const veil=document.createElement('div'); veil.className='rep-veil'; veil.id='repVeil'; veil.style.top='0'; veil.onclick=()=>cerrarMenuRep();
+  const m=document.createElement('div'); m.className='rep-menu per-menu'; m.id='repMenu'; m.style.top=(r.bottom+6)+'px'; m.style.left='auto'; m.style.right=Math.max(16,innerWidth-r.right)+'px';
+  const act=perActual();
+  m.innerHTML=PER_OPC.map(([k,l])=>`<button class="${act===k?'on':''}" data-pk="${k}">${l}${k==='mes'?`<small>${mesNombre(S.mes)}</small>`:''}</button>`).join('');
+  m.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{ const k=b.dataset.pk; cerrarMenuRep();
+    if(k==='rango'&&!S.desde){ const h=D.hoy||hoyLocal(); S.desde=h.slice(0,8)+'01'; S.hasta=h }
+    S.per=k; rMovs() });
+  history.pushState({v:S.view,d:nivel()+1,menu:1},''); document.body.append(veil,m); btn.classList.add('open');
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    m.animate([{clipPath:'inset(0 0 100% 0 round 14px)'},{clipPath:'inset(0 0 0 0 round 14px)'}],{duration:320,easing:'cubic-bezier(.2,.8,.2,1)'});
+    veil.animate([{opacity:0},{opacity:1}],{duration:320,easing:'ease-out'}) }
+}
 function rMovs(){
   const el=$('#v-movs');
   const q=S.q.trim().toLowerCase();
-  let f=D.mov.filter(x=>(q||enMes(x,S.mes))&&(!S.tipo||x.t===S.tipo)&&(!S.acc||x.o===S.acc||x.d===S.acc)&&(!S.cat||x.c===S.cat)&&(!S.sub||x.s===S.sub));
+  const rg=perRango();
+  let f=D.mov.filter(x=>(!rg||(x.f>=rg[0]&&x.f<=rg[1]))&&(!S.tipo||x.t===S.tipo)&&(!S.acc||x.o===S.acc||x.d===S.acc)&&(!S.cat||x.c===S.cat)&&(!S.sub||x.s===S.sub));
   if(q) f=f.filter(x=>(x.c+' '+x.s+' '+x.n+' '+x.o+' '+x.d+' '+x.m).toLowerCase().includes(q));
   f=ordenarRecientes(f);
   const grupos={}; f.forEach(x=>(grupos[x.f]=grupos[x.f]||[]).push(x));
   const ing=suma(f,'Ingreso'),gas=suma(f,'Gasto');
   const tags=[S.acc&&['acc','Cuenta: '+S.acc],S.cat&&['cat','Categoría: '+S.cat],S.sub&&['sub',S.sub]].filter(Boolean);
-  el.innerHTML=(q?'<div class="busca-todo">Buscando en todos los meses</div>':monthBar())+`
-  <div class="search"><svg viewBox="0 0 24 24" style="color:var(--muted)"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><div class="ce" contenteditable="true" role="textbox" data-ce id="q" enterkeyhint="done" data-ph="Buscar nota, categoría, importe…">${esc(S.q)}</div><button class="q-x" id="qX" aria-label="Borrar búsqueda" style="display:${S.q.trim()?'grid':'none'}"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  const per=perActual();
+  el.innerHTML=(per==='mes'?monthBar():`<div class="busca-todo">${perLeyenda()}</div>`)+`
+  <div class="busca-fila"><div class="search"><svg viewBox="0 0 24 24" style="color:var(--muted)"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><div class="ce" contenteditable="true" role="textbox" data-ce id="q" enterkeyhint="done" data-ph="Buscar nota, categoría, importe…">${esc(S.q)}</div><button class="q-x" id="qX" aria-label="Borrar búsqueda" style="display:${S.q.trim()?'grid':'none'}"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><button class="per-btn" id="perBtn" aria-label="Periodo de búsqueda"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg><span>${perEtiqueta()}</span><svg class="car" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>
+  ${per==='rango'?`<div class="rango"><label><span>Desde</span><input type="date" id="rDesde" value="${S.desde}" max="${S.hasta}"></label><label><span>Hasta</span><input type="date" id="rHasta" value="${S.hasta}" min="${S.desde}"></label></div>`:''}
   <div class="chips">${['','Gasto','Ingreso','Transferencia'].map(t=>`<button class="chip ${S.tipo===t?'on':''}" data-t="${t}">${t||'Todos'}</button>`).join('')}</div>
   ${tags.map(([k,l])=>`<span class="filter-tag">${esc(l)} <button data-x="${k}" style="color:inherit">✕</button></span>`).join('')}
   <div class="small muted" style="padding:2px 4px">${f.length} movimientos · <span class="ing">+${fmt(ing)}</span> · <span class="gas">-${fmt(gas)}</span></div>
@@ -1181,6 +1215,9 @@ function rMovs(){
   bindMonth(el); bindItems(el);
   const qi=el.querySelector('#q'), qx=el.querySelector('#qX');
   qx.onclick=()=>{clearTimeout(qi._t);S.q='';rMovs()};
+  el.querySelector('#perBtn').onclick=e=>abrirMenuPer(e.currentTarget);
+  const rD=el.querySelector('#rDesde'), rH=el.querySelector('#rHasta');
+  if(rD){ const cambio=()=>{ let a=rD.value||S.desde, b=rH.value||S.hasta; if(a>b) [a,b]=[b,a]; S.desde=a; S.hasta=b; rMovs() }; rD.onchange=cambio; rH.onchange=cambio }
   qi.oninput=()=>{S.q=qi.value;qx.style.display=String(S.q).trim()?'grid':'none';clearTimeout(qi._t);qi._t=setTimeout(()=>{rMovs();const n=$('#q');n.focus();cursorAlFinal(n)},250)};
   el.querySelectorAll('.chip[data-t]').forEach(c=>c.onclick=()=>{S.tipo=c.dataset.t;rMovs()});
   el.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const k=b.dataset.x;if(k==='cat'){S.cat='';S.sub=''}else S[k]='';rMovs()});
@@ -1280,7 +1317,7 @@ function cerrarMenuRep(desdeAtras){ const abierto=!!$('#repMenu'); const suave=!
     if(!suave){ e.remove(); return }
     const a=id==='repMenu'?e.animate([{clipPath:'inset(0 0 0 0 round 14px)'},{clipPath:'inset(0 0 100% 0 round 14px)'}],{duration:260,easing:'cubic-bezier(.4,0,.6,1)',fill:'forwards'})
                           :e.animate([{opacity:1},{opacity:0}],{duration:260,fill:'forwards'});
-    a.onfinish=()=>e.remove() }); const sel=$('#repSel'); if(sel) sel.classList.remove('open'); if(abierto&&!desdeAtras&&history.state&&history.state.menu) history.back() }
+    a.onfinish=()=>e.remove() }); const sel=$('#repSel'); if(sel) sel.classList.remove('open'); const pb=$('#perBtn'); if(pb) pb.classList.remove('open'); if(abierto&&!desdeAtras&&history.state&&history.state.menu) history.back() }
 function rReportes(){
   const el=$('#v-reportes'); S.repTab=S.repTab||'resumen';
   el.innerHTML=`<div id="repBody"${S.repAnim?' class="rep-anim"':''}></div>`; S.repAnim=0;
@@ -2130,7 +2167,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='71';
+const APP_VER='72';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
