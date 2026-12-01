@@ -1016,6 +1016,7 @@ function render(){
   if(S.view==='setup') return;
   ({inicio:rInicio,movs:rMovs,cuentas:rCuentas,reportes:rReportes,ajustes:rAjustes})[S.view]();
   document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+S.view));
+  programarAvisos();
 }
 
 /* ============ vistas ============ */
@@ -1605,6 +1606,11 @@ function rAjustes(){
   <div class="card"><h2>Seguridad</h2>
     <div class="set-item" style="border:0"><label class="sw"><input type="checkbox" id="candSw" ${CAND()?'checked':''}><span></span></label><div class="mid"><div>Bloqueo con huella o PIN</div><div class="small muted">Al abrir y tras 5 min fuera</div></div></div>
   </div>
+  ${AV_OK()?`<div class="card"><h2>Avisos en el celular</h2>
+    <div class="set-item"><label class="sw"><input type="checkbox" id="avSw" ${AVISO().on?'checked':''}><span></span></label><div class="mid"><div>Resumen diario de pendientes</div><div class="small muted">Pagos y cortes de tarjeta, recurrentes y topes rebasados. Solo llega si hay algo urgente.</div></div></div>
+    <div class="set-item" style="${AVISO().on?'':'opacity:.5;pointer-events:none'}"><div class="mid">Hora del resumen</div><div style="width:150px">${ddHTML('avHora',Array.from({length:17},(_,i)=>[String(i+6),horaTxt(i+6)]),String(AVISO().h))}</div></div>
+    <div class="set-item" style="border:0"><div class="mid small muted">Mira cómo se ve el aviso</div><button class="tiny-btn" id="avProbar">Enviar prueba</button></div>
+  </div>`:''}
   <div class="card"><h2>Página de inicio</h2>
     ${layoutInicio().map((x,i,arr)=>`<div class="set-item"><label class="sw"><input type="checkbox" data-lay-on="${x.id}" ${x.on?'checked':''}><span></span></label><div class="mid" style="${x.on?'':'opacity:.5'}">${esc((INICIO_TARJETAS.find(t=>t[0]===x.id)||[])[1])}</div>
       <button class="icon-btn" data-lay-up="${i}" ${i===0?'disabled style="opacity:.25"':''} aria-label="Subir"><svg viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg></button>
@@ -1622,7 +1628,7 @@ function rAjustes(){
     <div class="set-item"><div class="mid">Tu cuenta<div class="small muted">${esc(FB_AUTH.currentUser?FB_AUTH.currentUser.email:'—')}</div></div><button class="tiny-btn" id="cfgEd">Cerrar sesión</button></div>
   </div>
   <div class="small muted" style="text-align:center;padding:4px 0 12px">Versión ${APP_VER}</div>`;
-  const res={'Apariencia':(LETRAS[AP.letra]||LETRAS.normal)[0],'Seguridad':CAND()?'Huella activada':'Sin bloqueo','Página de inicio':layoutInicio().filter(x=>x.on).length+' tarjetas',
+  const res={'Apariencia':(LETRAS[AP.letra]||LETRAS.normal)[0],'Seguridad':CAND()?'Huella activada':'Sin bloqueo','Avisos en el celular':AVISO().on?horaTxt(AVISO().h):'Apagados','Página de inicio':layoutInicio().filter(x=>x.on).length+' tarjetas',
     'Categorías de gasto':D.cat.filter(c=>c.tipo==='Gasto').length,'Categorías de ingreso':D.cat.filter(c=>c.tipo==='Ingreso').length,'Métodos de pago / cuentas':D.met.length,
     'Presupuestos mensuales':D.pre.length?fmt0(D.pre.reduce((a,x)=>a+(+x.monto||0),0))+'/mes':'Sin definir','Movimientos recurrentes':D.rec.length};
   S.ajOpen=S.ajOpen||{};
@@ -1643,6 +1649,9 @@ function rAjustes(){
   el.querySelector('#cfgEd').onclick=async()=>{ if(!(await confirmar('¿Cerrar sesión en este dispositivo?','Cerrar sesión','pri'))) return; await fbSalir(); mostrarSetup(); };
   el.querySelector('#edPre').onclick=formPresupuestos;
   el.querySelector('#candSw').onchange=e=>cambiarCandado(e.target.checked);
+  if(AV_OK()){ el.querySelector('#avSw').onchange=e=>cambiarAvisos(e.target.checked);
+    bindDD(el,'avHora',v=>{ const A=AVISO(); A.h=+v; store.set(AV_KEY,A); programarAvisos(); toast('Resumen a las '+horaTxt(A.h)) });
+    el.querySelector('#avProbar').onclick=probarAviso }
   el.querySelectorAll('[data-ap-letra],[data-ap-dens],[data-ap-acc]').forEach(b=>b.onclick=()=>{ if(b.dataset.apLetra) AP.letra=b.dataset.apLetra; if(b.dataset.apDens) AP.dens=b.dataset.apDens; if(b.dataset.apAcc) AP.acc=b.dataset.apAcc;
     store.set(AP_KEY,AP); aplicarApariencia(); const y=scrollY; rAjustes(); window.scrollTo(0,y) });
   const lay=layoutInicio(), y0=()=>scrollY;
@@ -1654,10 +1663,15 @@ function rAjustes(){
   el.querySelectorAll('[data-er]').forEach(b=>b.onclick=()=>formRec(D.rec.find(r=>r.id===b.dataset.er)));
 }
 
-function exportar(){
+async function exportar(){
   const h=['IdMovimiento','Fecha','Tipo','Categoría','Subcategoría','Metodo_origen','Metodo_destino','Importe','Nota'];
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const rows=[...D.mov].sort((a,b)=>a.f.localeCompare(b.f)).map(x=>[x.id,x.f,x.t,x.c,x.s,x.o,x.d,x.m,x.n].map(q).join(','));
+  const nombre='movimientos-'+(D.hoy||hoyLocal())+'.csv', texto='\ufeff'+h.join(',')+'\n'+rows.join('\n');
+  // dentro de la app: se guarda el archivo y se abre el menú de Android para guardarlo o compartirlo
+  if(NATIVO&&CP.Filesystem&&CP.Share){ try{ const r=await CP.Filesystem.writeFile({path:nombre,data:texto,directory:'CACHE',encoding:'utf8'});
+      await CP.Share.share({title:'Movimientos de Bolsillo',url:r.uri,dialogTitle:'Guardar o compartir el archivo'}) }
+    catch(e){ if(!/cancel/i.test(String(e&&e.message))) toast('No se pudo exportar: '+(e.message||e)) } return }
   const blob=new Blob(['﻿'+h.join(',')+'\n'+rows.join('\n')],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='movimientos-'+(D.hoy||hoyLocal())+'.csv';document.body.appendChild(a);a.click();a.remove();
 }
@@ -1869,6 +1883,71 @@ document.querySelectorAll('input[type="date"]').forEach(calMejorar);
 function etiquetar(){ document.querySelectorAll('.lbl:not([data-et])').forEach(l=>{ l.dataset.et='1'; const n=l.nextElementSibling; if(!n) return;
   const t=n.matches('input,[contenteditable],.field,button')?n:n.querySelector('.dd-btn,input,[contenteditable],.field'); if(t&&!t.getAttribute('aria-label')) t.setAttribute('aria-label',l.textContent.trim()) }) }
 new MutationObserver(etiquetar).observe(document.body,{childList:true,subtree:true});
+
+/* ============ Avisos en el celular (solo en la app Bolsillo) ============
+   La app calcula, con tus fechas de pago y corte y tus recurrentes, qué es urgente cada día
+   y programa un solo resumen diario a la hora que elijas. Se vuelve a programar cada vez
+   que cambian tus datos o abres la app. Si un día no hay nada urgente, no llega nada. */
+const AV_KEY='bolsillo_avisos', AV_BASE=7000;
+const AVISO=()=>Object.assign({on:false,h:8},store.get(AV_KEY)||{});
+const horaTxt=h=>(h%12||12)+':00\u00a0'+(h<12?'a.\u00a0m.':'p.\u00a0m.');
+const AV_OK=()=>NATIVO&&!!CP.LocalNotifications;
+function pendientesDelDia(d){
+  const h0=D.hoy; D.hoy=d; const L=[];
+  try{
+    estadoTarjetas().forEach(e=>{
+      if(!e.pagado&&e.dias>=0&&e.dias<=3) L.push('Pago '+e.met+(e.dias===0?' vence hoy':e.dias===1?' vence mañana':' vence en '+e.dias+' días')+(e.deuda<0?' · '+fmt(-e.deuda):''));
+      if(e.diasCorte===0) L.push('Hoy es el corte de '+e.met) });
+    D.rec.forEach(r=>{ if(r.activo&&r.prox===d) L.push((r.t==='Ingreso'?'Registrar ':'Toca registrar ')+r.nombre+' · '+fmt(+r.m||0)) });
+  } finally { D.hoy=h0 }
+  return L;
+}
+// lo que sigue pendiente desde antes (tope rebasado, recurrentes atrasados): va en el siguiente resumen
+function pendientesArrastrados(d){
+  const L=[];
+  utilizacion().filter(u=>u.estado==='pasado').forEach(u=>L.push('Rebasaste el tope de '+u.met+' ('+Math.round(u.pct)+'% usado)'));
+  D.rec.filter(r=>r.activo&&r.prox&&r.prox<d).forEach(r=>L.push('Atrasado: '+r.nombre+' · '+fmt(+r.m||0)));
+  return L;
+}
+function avisoDe(L,i,at){ return {id:AV_BASE+i,title:L.length===1?'Bolsillo · 1 pendiente':'Bolsillo · '+L.length+' pendientes',
+  body:L[0]+(L.length>1?' y '+(L.length-1)+' más':''),largeBody:L.map(x=>'• '+x).join('\n'),summaryText:'Toca para abrir Bolsillo',
+  ...(at?{schedule:{at,allowWhileIdle:true}}:{}),isExactNotification:false,smallIcon:'ic_stat_bolsillo',iconColor:'#7C3AED',extra:{ir:'inicio'}} }
+let AV_T=null;
+function programarAvisos(){
+  if(!AV_OK()||!D||!D.mov) return; clearTimeout(AV_T);
+  AV_T=setTimeout(async()=>{ const LN=CP.LocalNotifications;
+    try{
+      const pend=await LN.getPending(), viejos=(pend.notifications||[]).filter(n=>n.id>=AV_BASE&&n.id<AV_BASE+100).map(n=>({id:n.id}));
+      if(viejos.length) await LN.cancel({notifications:viejos});
+      const A=AVISO(); if(!A.on) return;
+      const perm=await LN.checkPermissions(); if(perm.display!=='granted') return;
+      const ahora=new Date(), hoy=hoyLocal(), lista=[]; let primero=true;
+      for(let i=0;i<31;i++){ const d=addDays(hoy,i), p=partes(d), at=new Date(p[0],p[1]-1,p[2],A.h,0,0); if(at<=ahora) continue;
+        const L=pendientesDelDia(d).concat(primero?pendientesArrastrados(d):[]); primero=false;
+        if(L.length) lista.push(avisoDe(L,i,at)) }
+      if(lista.length) await LN.schedule({notifications:lista});
+    }catch(e){ console.warn('avisos',e) }
+  },700);
+}
+async function cambiarAvisos(on){
+  const LN=CP.LocalNotifications, A=AVISO();
+  if(on){ let p={}; try{ p=await LN.checkPermissions(); if(p.display!=='granted') p=await LN.requestPermissions() }catch(e){}
+    if(p.display!=='granted'){ toast('Permite las notificaciones: Ajustes del teléfono → Aplicaciones → Bolsillo → Notificaciones'); on=false } }
+  A.on=on; store.set(AV_KEY,A); programarAvisos(); if(on) toast('Avisos activados · '+horaTxt(A.h));
+  const y=scrollY; rAjustes(); window.scrollTo(0,y);
+}
+async function probarAviso(){
+  const LN=CP.LocalNotifications; let p={}; try{ p=await LN.checkPermissions(); if(p.display!=='granted') p=await LN.requestPermissions() }catch(e){}
+  if(p.display!=='granted') return toast('Permite las notificaciones de Bolsillo en Ajustes del teléfono');
+  const hoy=hoyLocal(), L=pendientesDelDia(hoy).concat(pendientesArrastrados(hoy));
+  try{ await LN.schedule({notifications:[avisoDe(L.length?L:['No hay nada urgente hoy. Así se verá tu resumen cuando lo haya.'],99,null)]}); toast('Aviso de prueba enviado') }
+  catch(e){ toast('No se pudo enviar: '+(e.message||e)) }
+}
+if(AV_OK()){
+  try{ CP.LocalNotifications.addListener('localNotificationActionPerformed',()=>{ if(S.view!=='setup'){ if(S.view!=='inicio') ir('inicio',false,true); window.scrollTo(0,0) } }) }catch(e){}
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) programarAvisos() });
+}
+
 let CAL=null;
 function calEtiqueta(el){
   const lb=el.closest('label'); if(lb&&lb.querySelector('span')) return lb.querySelector('span').textContent;
@@ -2344,7 +2423,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='78';
+const APP_VER='79';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
