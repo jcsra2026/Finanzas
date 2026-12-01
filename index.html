@@ -372,6 +372,46 @@ details.cat-block .subs{padding:0 0 10px 48px}
 .per-btn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.per-btn svg{width:18px;height:18px;flex:none;color:var(--acc)}.per-btn .car{width:16px;height:16px;color:var(--muted);transition:transform .28s}.per-btn.open .car{transform:rotate(180deg)}
 .per-menu{width:min(70%,240px)}.per-menu button small{display:block;font-size:calc(12px*var(--fs));opacity:.7;font-weight:400;margin-top:1px}
 .rango{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.rango label{background:var(--card);box-shadow:var(--shadow);border-radius:12px;padding:6px 12px}.rango span{display:block;font-size:calc(11px*var(--fs));color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}.rango input{width:100%;border:0;background:none;padding:2px 0 0;font:inherit;color:inherit;height:30px;color-scheme:light dark}
+/* ---- calendario propio ---- */
+.cal-in{cursor:pointer;caret-color:transparent;padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238E89A6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='17' rx='3'/%3E%3Cpath d='M3 9h18M8 2v4M16 2v4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:18px}
+.rango .cal-in{padding-right:24px;background-position:right 0 center;background-size:16px}
+.cal-veil{position:fixed;inset:0;z-index:95;background:rgba(10,8,20,.5);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}.cal-veil.pop{background:rgba(10,8,20,.18);backdrop-filter:none;-webkit-backdrop-filter:none}
+.cal{position:fixed;left:0;right:0;bottom:0;z-index:96;background:var(--pop);color:var(--ink);border-radius:28px 28px 0 0;padding:8px 16px calc(env(safe-area-inset-bottom) + 14px);box-shadow:var(--pop-shadow);max-width:520px;margin:0 auto;user-select:none;-webkit-user-select:none}
+.cal.pop{right:auto;bottom:auto;width:340px;border-radius:22px;padding:6px 12px 12px;border:1.5px solid var(--pop-line);margin:0}
+.cal-asa{width:40px;height:4px;border-radius:4px;background:var(--line);margin:2px auto 8px}
+.cal-top{padding:6px 6px 10px}
+.cal-lbl{font-size:calc(11px*var(--fs));font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--acc)}
+.cal-sel{font-size:calc(24px*var(--fs));font-weight:700;letter-spacing:-.02em;margin-top:2px}.cal.pop .cal-sel{font-size:calc(20px*var(--fs))}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;padding:2px 0 6px}
+.cal-mes{display:flex;align-items:center;gap:4px;font-weight:600;font-size:calc(15px*var(--fs));padding:8px 10px;border-radius:999px}.cal-mes:hover,.cal-mes:active{background:var(--acc-soft)}
+.cal-mes svg{width:18px;height:18px;color:var(--acc);transition:transform .25s}.cal-mes.abierto svg{transform:rotate(180deg)}
+.cal-flechas{display:flex;gap:6px}.cal-flechas button,.cal-anio button{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--acc-soft);color:var(--acc)}
+.cal-flechas svg,.cal-anio svg{width:20px;height:20px}
+.cal svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.cal-vp{touch-action:pan-y;overflow:hidden;min-height:300px}.cal.pop .cal-vp{min-height:272px}
+.cal-sem,.cal-grid{display:grid;grid-template-columns:repeat(7,1fr)}
+.cal-sem span{text-align:center;font-size:calc(12px*var(--fs));font-weight:600;color:var(--muted);padding:4px 0 6px}
+.cal-d{height:46px;display:grid;place-items:center;position:relative;font-size:calc(15px*var(--fs));color:var(--ink)}.cal.pop .cal-d{height:40px}
+.cal-d span{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;position:relative;z-index:1;transition:background .15s,color .15s,transform .15s}.cal.pop .cal-d span{width:36px;height:36px}
+.cal-d:hover span{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.cal-d:active span{transform:scale(.9)}
+.cal-d.fuera{color:var(--muted);opacity:.45}
+.cal-d.hoy span{box-shadow:inset 0 0 0 1.5px var(--acc);color:var(--acc);font-weight:700}
+.cal-d.sel span{background:var(--acc);color:var(--acc-ink);font-weight:700;box-shadow:0 4px 14px color-mix(in srgb,var(--acc) 45%,transparent);animation:calPop .22s ease-out}
+@keyframes calPop{from{transform:scale(.7)}to{transform:none}}
+.cal-d.cursor:focus-visible span{outline:2px solid var(--acc);outline-offset:2px}
+.cal-d:focus{outline:none}
+.cal-d.off{opacity:.25;cursor:default}.cal-d.off span{text-decoration:line-through}
+.cal-d.banda::before{content:'';position:absolute;inset:5px 0;background:var(--acc-soft)}.cal.pop .cal-d.banda::before{inset:3px 0}
+.cal-d.b-ini::before{left:50%}.cal-d.b-fin::before{right:50%}.cal-d.b-ini.b-fin::before{display:none}
+.cal-anio{display:flex;align-items:center;justify-content:space-between;padding:6px 4px 12px}.cal-anio b{font-size:calc(18px*var(--fs))}
+.cal-meses{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cal-meses button{height:52px;border-radius:999px;font-weight:600;background:var(--card);border:1px solid var(--line)}
+.cal-meses button.hoy{border-color:var(--acc);color:var(--acc)}.cal-meses button.sel{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.cal-pie{display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--line);margin-top:6px}
+.cal-hoy{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--acc);padding:10px 14px;border-radius:999px;background:var(--acc-soft)}.cal-hoy svg{width:16px;height:16px}
+.cal-no{font-weight:600;color:var(--muted);padding:10px 14px;border-radius:999px}.cal-no:hover{background:var(--acc-soft)}
+@media (prefers-reduced-motion: reduce){.cal-d.sel span{animation:none}}
 </style>
 </head>
 <body>
@@ -946,6 +986,7 @@ window.addEventListener('popstate',e=>{
   const st=e.state||{};
   if(st.sid!==SID){ cerrarMenuRep(true); cerrarKp(true); ocultar('sheet2'); ocultar('sheet'); S.despues=null;
     history.replaceState({v:'inicio',d:0},''); if(S.view!=='inicio'&&S.view!=='setup') ir('inicio',true,true); return }
+  if(CAL){ cerrarCal(true); if(!st.cal) return }
   if($('#repMenu')){ cerrarMenuRep(true); if(!st.menu) return }
   if(kpAbierto()){ cerrarKp(true); if(st.modal) return }
   if(st.modal!=='sheet2') ocultar('sheet2');
@@ -1783,12 +1824,134 @@ document.addEventListener('keydown',e=>{
   }
   const st=history.state||{};
   if(e.key==='Escape'){ if(escribiendo&&t.blur) t.blur(); if(st.modal||st.kp||st.menu||st.det){ e.preventDefault(); history.back() } return }
-  if(escribiendo||BLOQ||S.view==='setup'||st.modal) return;
+  if(escribiendo||BLOQ||S.view==='setup'||st.modal||st.cal) return;
   const nav=v=>{const b=document.querySelector('nav.bottom [data-v="'+v+'"]'); if(b) b.click()};
   if(e.key==='n'||e.key==='N'){ e.preventDefault(); $('#fab').click() }
   else if(e.key==='/'){ e.preventDefault(); if(S.view!=='movs') nav('movs'); setTimeout(()=>{const q=$('#q'); if(q){ q.focus(); const r=document.createRange(); r.selectNodeContents(q); r.collapse(false); const se=getSelection(); se.removeAllRanges(); se.addRange(r) }},S.view==='movs'?0:380) }
   else if(/^[1-4]$/.test(e.key)) nav(['inicio','movs','cuentas','reportes'][+e.key-1]);
 });
+/* ============ Calendario propio ============
+   Reemplaza al calendario del sistema en todos los campos de fecha: usa el color de acento,
+   el modo claro/oscuro y se ve igual en el celular, en Chrome y en la laptop.
+   Los campos siguen dando la fecha como AAAA-MM-DD en .value y avisan con 'change'. */
+const CAL_DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const CAL_MESES=MESES.map(m=>m.toLowerCase());
+const calPartes=f=>f.split('-').map(Number);
+const calFecha=(y,m,d)=>{const t=new Date(y,m-1,d);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+const calDow=f=>{const [y,m,d]=calPartes(f);return new Date(y,m-1,d).getDay()};
+const calTexto=f=>{ if(!f) return ''; const [y,m,d]=calPartes(f); return CAL_DIAS[calDow(f)].slice(0,3)+', '+d+' '+CAL_MESES[m-1].slice(0,3)+' '+y };
+const CAL_VAL=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+function calMejorar(el){
+  if(el.dataset.cal) return; el.dataset.cal='1';
+  let iso=el.getAttribute('value')||CAL_VAL.get.call(el)||'';
+  el.type='text'; el.readOnly=true; el.setAttribute('inputmode','none'); el.classList.add('cal-in'); el.setAttribute('aria-haspopup','dialog');
+  if(!el.placeholder) el.placeholder='Elegir fecha';
+  Object.defineProperty(el,'value',{configurable:true,get:()=>iso,set:v=>{iso=/^\d{4}-\d\d-\d\d$/.test(v||'')?v:''; CAL_VAL.set.call(el,calTexto(iso))}});
+  el.value=iso;
+  const abrir=e=>{ e.preventDefault(); abrirCal(el) };
+  el.addEventListener('click',abrir);
+  el.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '||e.key==='ArrowDown'){ abrir(e) } });
+}
+new MutationObserver(()=>document.querySelectorAll('input[type="date"]:not([data-cal])').forEach(calMejorar)).observe(document.body,{childList:true,subtree:true});
+document.querySelectorAll('input[type="date"]').forEach(calMejorar);
+
+let CAL=null;
+function calEtiqueta(el){
+  const lb=el.closest('label'); if(lb&&lb.querySelector('span')) return lb.querySelector('span').textContent;
+  for(let n=el;n&&n!==document.body;n=n.parentElement){ for(let s=n.previousElementSibling;s;s=s.previousElementSibling){ if(s.classList.contains('lbl')) return s.textContent; if(s.querySelector('.lbl')) break } }
+  return 'Fecha' }
+function abrirCal(el){
+  if(CAL) return;
+  const ir=()=>{ if(CAL) return;
+    const hoy=D.hoy||hoyLocal(), sel=el.value||'';
+    const min=el.getAttribute('min')||'', max=el.getAttribute('max')||'';
+    CAL={el,sel,cur:sel||hoy,mes:(sel||hoy).slice(0,7),vista:'dias',anio:+(sel||hoy).slice(0,4),min,max,hoy,
+      banda:el.id==='rHasta'?['ini',S.desde]:el.id==='rDesde'?['fin',S.hasta]:null};
+    const ancho=matchMedia('(min-width:700px)').matches;
+    const veil=document.createElement('div'); veil.id='calVeil'; veil.className='cal-veil'+(ancho?' pop':''); veil.onclick=()=>cerrarCal();
+    const c=document.createElement('div'); c.id='cal'; c.className='cal'+(ancho?' pop':''); c.setAttribute('role','dialog'); c.setAttribute('aria-label','Elegir '+calEtiqueta(el).toLowerCase());
+    c.innerHTML=`${ancho?'':'<div class="cal-asa"></div>'}<div class="cal-top"><div class="cal-lbl">${esc(calEtiqueta(el))}</div><div class="cal-sel" id="calSel"></div></div>
+      <div class="cal-nav"><button class="cal-mes" id="calMes"><span id="calMesT"></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="cal-flechas"><button id="calAnt" aria-label="Mes anterior"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><button id="calSig" aria-label="Mes siguiente"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div></div>
+      <div class="cal-vp" id="calVp"></div>
+      <div class="cal-pie"><button class="cal-hoy" id="calHoy"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9"/></svg>Hoy</button><button class="cal-no" id="calNo">Cancelar</button></div>`;
+    document.body.append(veil,c);
+    if(ancho){ const r=el.getBoundingClientRect(), w=340, h=c.offsetHeight;
+      c.style.left=Math.max(12,Math.min(innerWidth-w-12,r.left))+'px';
+      c.style.top=(r.bottom+8+h<innerHeight?r.bottom+8:Math.max(12,r.top-8-h))+'px' }
+    $('#calAnt').onclick=()=>calMover(-1); $('#calSig').onclick=()=>calMover(1);
+    $('#calMes').onclick=()=>{ CAL.vista=CAL.vista==='dias'?'meses':'dias'; CAL.anio=+CAL.mes.slice(0,4); calPintar() };
+    $('#calHoy').onclick=()=>calElegir(CAL.hoy); $('#calNo').onclick=()=>cerrarCal();
+    // deslizar para cambiar de mes
+    const vp=$('#calVp'); let x0=null,y0=0;
+    vp.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY});
+    vp.addEventListener('pointerup',e=>{ if(x0===null) return; const dx=e.clientX-x0, dy=e.clientY-y0; x0=null; if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.3){ CAL._swipe=true; calMover(dx<0?1:-1) } });
+    calPintar();
+    history.pushState({...(history.state||{}),cal:1,d:nivel()+1},'');
+    const foco=c.querySelector('.cal-d.cursor')||c.querySelector('.cal-d.sel'); if(ancho&&foco) foco.focus({preventScroll:true});
+    const suave=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(suave){ c.animate(ancho?[{opacity:0,transform:'translateY(-6px) scale(.97)'},{opacity:1,transform:'none'}]:[{transform:'translateY(100%)'},{transform:'none'}],{duration:ancho?180:300,easing:'cubic-bezier(.2,.8,.2,1)'});
+      veil.animate([{opacity:0},{opacity:1}],{duration:260}) }
+  };
+  // si el teclado numérico estaba abierto, primero se cierra (usa el historial)
+  if(history.state&&history.state.kp){ addEventListener('popstate',()=>setTimeout(ir,0),{once:true}); if(kpAbierto()) cerrarKp() } else ir();
+}
+function calPermitida(f){ return (!CAL.min||f>=CAL.min)&&(!CAL.max||f<=CAL.max) }
+function calPintar(dir){
+  const c=$('#cal'); if(!c) return;
+  const ver=CAL.sel||CAL.cur, [vy,vm,vd]=calPartes(ver);
+  const tSel=CAL.sel?CAL_DIAS[calDow(CAL.sel)]+', '+calPartes(CAL.sel)[2]+' de '+CAL_MESES[calPartes(CAL.sel)[1]-1]:'Sin fecha';
+  $('#calSel').textContent=tSel[0].toUpperCase()+tSel.slice(1);
+  const [y,m]=CAL.mes.split('-').map(Number);
+  $('#calMesT').textContent=CAL.vista==='dias'?MESES[m-1]+' '+y:'Elige el mes';
+  $('#calMes').classList.toggle('abierto',CAL.vista==='meses');
+  const vp=$('#calVp'); let h='';
+  if(CAL.vista==='dias'){
+    const ini=calFecha(y,m,1), off=(calDow(ini)+6)%7;  // la semana empieza en lunes
+    const [b0,b1]=CAL.banda&&CAL.banda[1]&&CAL.sel?(CAL.banda[0]==='ini'?[CAL.banda[1],CAL.sel]:[CAL.sel,CAL.banda[1]]):[null,null];
+    h='<div class="cal-sem">'+['L','M','M','J','V','S','D'].map(d=>`<span>${d}</span>`).join('')+'</div><div class="cal-grid">';
+    for(let i=0;i<42;i++){ const f=calFecha(y,m,1-off+i), [fy,fm,fd]=calPartes(f), fuera=fm!==m;
+      if(i>=35&&fuera&&i%7===0) break;   // no se dibuja una última semana vacía
+      const cls=['cal-d',fuera?'fuera':'',f===CAL.hoy?'hoy':'',f===CAL.sel?'sel':'',f===CAL.cur?'cursor':'',
+        b0&&b0<=b1&&f>=b0&&f<=b1?'banda':'',f===b0?'b-ini':'',f===b1?'b-fin':'',!calPermitida(f)?'off':''].filter(Boolean).join(' ');
+      h+=`<button class="${cls}" data-f="${f}" tabindex="${f===CAL.cur?0:-1}" aria-label="${CAL_DIAS[calDow(f)]} ${fd} de ${CAL_MESES[fm-1]} de ${fy}" ${!calPermitida(f)?'disabled':''}><span>${fd}</span></button>` }
+    h+='</div>';
+  } else {
+    h=`<div class="cal-anio"><button data-a="-1" aria-label="Año anterior"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><b>${CAL.anio}</b><button data-a="1" aria-label="Año siguiente"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div><div class="cal-meses">`+
+      CAL_MESES.map((n,i)=>{const ym=CAL.anio+'-'+String(i+1).padStart(2,'0');return `<button class="${ym===CAL.mes?'sel':''} ${ym===CAL.hoy.slice(0,7)?'hoy':''}" data-ym="${ym}">${MESES[i].slice(0,3)}</button>`}).join('')+'</div>';
+  }
+  vp.innerHTML=h;
+  vp.querySelectorAll('.cal-d:not(.off)').forEach(b=>b.onclick=()=>{ if(CAL._swipe){CAL._swipe=false;return} calElegir(b.dataset.f) });
+  vp.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{CAL.anio+=+b.dataset.a;calPintar()});
+  vp.querySelectorAll('[data-ym]').forEach(b=>b.onclick=()=>{CAL.mes=b.dataset.ym;CAL.vista='dias';calPintar()});
+  $('#calAnt').style.visibility=$('#calSig').style.visibility=CAL.vista==='dias'?'':'hidden';
+  if(dir&&!matchMedia('(prefers-reduced-motion: reduce)').matches){ const g=vp.firstElementChild&&vp.querySelector('.cal-grid'); if(g) g.animate([{opacity:0,transform:`translateX(${dir*28}px)`},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)'}) }
+}
+function calMover(n){ CAL.mes=mesAdd(CAL.mes,n); const [y,m]=CAL.mes.split('-').map(Number), d=calPartes(CAL.cur)[2];
+  CAL.cur=calFecha(y,m,Math.min(d,new Date(y,m,0).getDate())); calPintar(n) }
+function calElegir(f){
+  if(!CAL||!calPermitida(f)) return;
+  CAL.sel=f; CAL.cur=f; CAL.mes=f.slice(0,7); calPintar();
+  const el=CAL.el; setTimeout(()=>{ cerrarCal(); if(el.value!==f){ el.value=f; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})) } },140);
+}
+function cerrarCal(desdeAtras){
+  if(!CAL) return; const el=CAL.el; CAL=null;
+  const c=$('#cal'), v=$('#calVeil'); [c,v].forEach(x=>{ if(!x) return; x.id=''; x.style.pointerEvents='none' });
+  const suave=!matchMedia('(prefers-reduced-motion: reduce)').matches, ancho=c&&c.classList.contains('pop');
+  if(suave&&c){ c.animate(ancho?[{opacity:1},{opacity:0,transform:'scale(.97)'}]:[{transform:'none'},{transform:'translateY(100%)'}],{duration:ancho?140:220,easing:'ease-in',fill:'forwards'}).onfinish=()=>c.remove();
+    v.animate([{opacity:1},{opacity:0}],{duration:200,fill:'forwards'}).onfinish=()=>v.remove() } else { c&&c.remove(); v&&v.remove() }
+  if(!desdeAtras&&history.state&&history.state.cal) history.back();
+  if(el&&document.contains(el)&&matchMedia('(min-width:700px)').matches) el.focus({preventScroll:true});
+}
+// teclado físico dentro del calendario
+document.addEventListener('keydown',e=>{
+  if(!CAL||e.ctrlKey||e.metaKey||e.altKey) return;
+  const mov={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];
+  if(mov&&CAL.vista==='dias'){ e.preventDefault(); e.stopImmediatePropagation(); const [y,m,d]=calPartes(CAL.cur); const n=calFecha(y,m,d+mov); const dir=n.slice(0,7)>CAL.mes?1:n.slice(0,7)<CAL.mes?-1:0; CAL.cur=n; CAL.mes=n.slice(0,7); calPintar(dir); const b=$('#cal .cal-d.cursor'); if(b) b.focus({preventScroll:true}); return }
+  if(e.key==='PageUp'||e.key==='PageDown'){ e.preventDefault(); e.stopImmediatePropagation(); calMover(e.key==='PageDown'?1:-1); return }
+  if(e.key==='Enter'&&CAL.vista==='dias'&&!(document.activeElement&&document.activeElement.closest('#cal')&&!document.activeElement.classList.contains('cal-d'))){ e.preventDefault(); e.stopImmediatePropagation(); calElegir(CAL.cur); return }
+  if(e.key==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); cerrarCal() }
+},true);
 
 
 /* Campos editables (data-ce): se comportan como <input> (tienen .value) pero Chrome no les pone su barra de autocompletar */
@@ -2167,7 +2330,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='72';
+const APP_VER='73';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
