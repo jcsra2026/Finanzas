@@ -1762,6 +1762,8 @@ function formRec(r){
   const opt=(arr,sel,vacio)=>(vacio?`<option value="">${vacio}</option>`:'')+arr.map(v=>`<option ${v===sel?'selected':''}>${esc(v)}</option>`).join('');
   const dibujar=()=>{
     const esT=R.t==='Transferencia', mets=D.met.map(x=>x.nombre);
+    // la lista muestra la primera categoría: que también quede elegida, con sus subcategorías
+    if(!esT&&!catsDe(R.t).includes(R.c)){ R.c=catsDe(R.t)[0]||''; R.s='' }
     $('#sheet2Title').textContent=nuevo?'Nuevo recurrente':'Editar recurrente';
     $('#form2Body').innerHTML=`
       <div class="lbl">Nombre</div><div class="field ce" contenteditable="true" role="textbox" data-ce id="rNom" enterkeyhint="done" data-ph="ej. Renta, Netflix, Mesada">${esc(R.nombre)}</div>
@@ -2331,7 +2333,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='75';
+const APP_VER='76';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
