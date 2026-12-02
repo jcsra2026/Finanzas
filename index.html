@@ -42,8 +42,8 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:calc(15px*var(--fs
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 /* color de acento elegido en Ajustes → Apariencia */
-:root[data-acc=turquesa]{--acc-inv:#2DD4BF;--acc:#0F766E;--acc-soft:#DDF4F1;--acc-ink:#FFFFFF;--pop-line:#A6DCD5}
-@media (prefers-color-scheme: dark){:root[data-acc=turquesa]{--acc-inv:#0F766E;--acc:#2DD4BF;--acc-soft:#173337;--acc-ink:#0A1A18;--pop-line:#1E6864}}
+:root[data-acc=turquesa]{--acc-inv:#22B0A0;--acc:#0F766E;--acc-soft:#DDF4F1;--acc-ink:#FFFFFF;--pop-line:#A6DCD5}
+@media (prefers-color-scheme: dark){:root[data-acc=turquesa]{--acc-inv:#0F766E;--acc:#22B0A0;--acc-soft:#152D31;--acc-ink:#0A1A18;--pop-line:#1E6864}}
 :root[data-acc=naranja]{--acc-inv:#FB923C;--acc:#C2410C;--acc-soft:#FDEBDD;--acc-ink:#FFFFFF;--pop-line:#F3C5A5}
 @media (prefers-color-scheme: dark){:root[data-acc=naranja]{--acc-inv:#C2410C;--acc:#FB923C;--acc-soft:#3C271F;--acc-ink:#1E120A;--pop-line:#7B4A29}}
 :root[data-acc=rosa]{--acc-inv:#F472B6;--acc:#BE185D;--acc-soft:#FCE4EF;--acc-ink:#FFFFFF;--pop-line:#F0B5CF}
@@ -597,7 +597,7 @@ document.addEventListener('click',()=>{ document.querySelectorAll('.dd.open').fo
 const AP_KEY='misfinanzas_apariencia_v1';
 const LETRAS={peq:['Pequeña',0.92],normal:['Predeterminada',1],grande:['Grande',1.12]};
 const DENS={normal:'Predeterminada',compacta:'Compacta'};
-const ACENTOS={morado:['Morado','#6D28D9','#A78BFA'],pavo:['Pavo real','#2B6CA8','#5B9BD5'],turquesa:['Turquesa','#0F766E','#2DD4BF'],naranja:['Naranja','#C2410C','#FB923C'],rosa:['Rosa','#BE185D','#F472B6'],salvia:['Salvia','#44702A','#70AD47']};
+const ACENTOS={morado:['Morado','#6D28D9','#A78BFA'],pavo:['Pavo real','#2B6CA8','#5B9BD5'],turquesa:['Turquesa','#0F766E','#22B0A0'],naranja:['Naranja','#C2410C','#FB923C'],rosa:['Rosa','#BE185D','#F472B6'],salvia:['Salvia','#44702A','#70AD47']};
 let AP=Object.assign({letra:'normal',dens:'normal',acc:'morado'},store.get(AP_KEY)||{});
 if(AP.acc==='azul'){ AP.acc='pavo'; store.set(AP_KEY,AP) }   // el Azul se reemplazó por Pavo real
 function aplicarApariencia(){ document.documentElement.style.setProperty('--fs',(LETRAS[AP.letra]||LETRAS.normal)[1]); document.body.classList.toggle('compacta',AP.dens==='compacta'); if(AP.acc&&AP.acc!=='morado') document.documentElement.setAttribute('data-acc',AP.acc); else document.documentElement.removeAttribute('data-acc') }
@@ -2434,7 +2434,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='82';
+const APP_VER='83';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
