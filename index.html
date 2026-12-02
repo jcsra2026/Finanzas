@@ -1609,7 +1609,8 @@ function rAjustes(){
   ${AV_OK()?`<div class="card"><h2>Avisos en el celular</h2>
     <div class="set-item"><label class="sw"><input type="checkbox" id="avSw" ${AVISO().on?'checked':''}><span></span></label><div class="mid"><div>Resumen diario de pendientes</div><div class="small muted">Pagos y cortes de tarjeta, recurrentes y topes rebasados. Solo llega si hay algo urgente.</div></div></div>
     <div class="set-item" style="${AVISO().on?'':'opacity:.5;pointer-events:none'}"><div class="mid">Hora del resumen</div><div style="width:150px">${ddHTML('avHora',Array.from({length:17},(_,i)=>[String(i+6),horaTxt(i+6)]),String(AVISO().h))}</div></div>
-    <div class="set-item" style="border:0"><div class="mid small muted">Mira cómo se ve el aviso</div><button class="tiny-btn" id="avProbar">Enviar prueba</button></div>
+    ${AVISO().on?`<div class="set-item"><div class="mid small muted" id="avProx">${esc(avProxTexto())}</div></div>`:''}
+    <div class="set-item" style="border:0"><div class="mid small muted">Prueba un aviso programado (llega en 1 minuto)</div><button class="tiny-btn" id="avProbar">Enviar prueba</button></div>
   </div>`:''}
   <div class="card"><h2>Página de inicio</h2>
     ${layoutInicio().map((x,i,arr)=>`<div class="set-item"><label class="sw"><input type="checkbox" data-lay-on="${x.id}" ${x.on?'checked':''}><span></span></label><div class="mid" style="${x.on?'':'opacity:.5'}">${esc((INICIO_TARJETAS.find(t=>t[0]===x.id)||[])[1])}</div>
@@ -1650,7 +1651,7 @@ function rAjustes(){
   el.querySelector('#edPre').onclick=formPresupuestos;
   el.querySelector('#candSw').onchange=e=>cambiarCandado(e.target.checked);
   if(AV_OK()){ el.querySelector('#avSw').onchange=e=>cambiarAvisos(e.target.checked);
-    bindDD(el,'avHora',v=>{ const A=AVISO(); A.h=+v; store.set(AV_KEY,A); programarAvisos(); toast('Resumen a las '+horaTxt(A.h)) });
+    bindDD(el,'avHora',v=>{ const A=AVISO(); A.h=+v; store.set(AV_KEY,A); AV_PROX=undefined; const y=scrollY; rAjustes(); window.scrollTo(0,y); programarAvisos(); toast('Resumen a las '+horaTxt(A.h)) });
     el.querySelector('#avProbar').onclick=probarAviso }
   el.querySelectorAll('[data-ap-letra],[data-ap-dens],[data-ap-acc]').forEach(b=>b.onclick=()=>{ if(b.dataset.apLetra) AP.letra=b.dataset.apLetra; if(b.dataset.apDens) AP.dens=b.dataset.apDens; if(b.dataset.apAcc) AP.acc=b.dataset.apAcc;
     store.set(AP_KEY,AP); aplicarApariencia(); const y=scrollY; rAjustes(); window.scrollTo(0,y) });
@@ -1911,21 +1912,27 @@ function pendientesArrastrados(d){
 }
 function avisoDe(L,i,at){ return {id:AV_BASE+i,title:L.length===1?'Bolsillo · 1 pendiente':'Bolsillo · '+L.length+' pendientes',
   body:L[0]+(L.length>1?' y '+(L.length-1)+' más':''),largeBody:L.map(x=>'• '+x).join('\n'),summaryText:'Toca para abrir Bolsillo',
-  ...(at?{schedule:{at,allowWhileIdle:true}}:{}),isExactNotification:false,smallIcon:'ic_stat_bolsillo',iconColor:'#7C3AED',extra:{ir:'inicio'}} }
-let AV_T=null;
+  ...(at?{schedule:{at,allowWhileIdle:true}}:{}),isExactNotification:true,isExactMandatory:false,smallIcon:'ic_stat_bolsillo',iconColor:'#7C3AED',extra:{ir:'inicio'}} }
+let AV_T=null, AV_PROX=undefined;
+const fAviso=d=>{ const h=hoyLocal(), f=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  return (f===h?'hoy':f===addDays(h,1)?'mañana':CAL_DIAS[d.getDay()]+' '+d.getDate()+' '+CAL_MESES[d.getMonth()].slice(0,3))+' a las '+horaTxt(d.getHours()) };
+function avProxTexto(){ const A=AVISO(); if(!A.on) return ''; if(AV_PROX===undefined) return 'Calculando…';
+  return AV_PROX?'Próximo aviso: '+fAviso(AV_PROX.at)+' · '+AV_PROX.n+(AV_PROX.n===1?' pendiente':' pendientes'):'Por ahora no hay pendientes urgentes en los próximos 30 días.' }
+function pintarAvProx(){ const e=$('#avProx'); if(e) e.textContent=avProxTexto() }
 function programarAvisos(){
   if(!AV_OK()||!D||!D.mov) return; clearTimeout(AV_T);
   AV_T=setTimeout(async()=>{ const LN=CP.LocalNotifications;
     try{
       const pend=await LN.getPending(), viejos=(pend.notifications||[]).filter(n=>n.id>=AV_BASE&&n.id<AV_BASE+100).map(n=>({id:n.id}));
       if(viejos.length) await LN.cancel({notifications:viejos});
-      const A=AVISO(); if(!A.on) return;
-      const perm=await LN.checkPermissions(); if(perm.display!=='granted') return;
+      const A=AVISO(); if(!A.on){ AV_PROX=null; pintarAvProx(); return }
+      const perm=await LN.checkPermissions(); if(perm.display!=='granted'){ AV_PROX=null; pintarAvProx(); return }
       const ahora=new Date(), hoy=hoyLocal(), lista=[]; let primero=true;
       for(let i=0;i<31;i++){ const d=addDays(hoy,i), p=partes(d), at=new Date(p[0],p[1]-1,p[2],A.h,0,0); if(at<=ahora) continue;
         const L=pendientesDelDia(d).concat(primero?pendientesArrastrados(d):[]); primero=false;
         if(L.length) lista.push(avisoDe(L,i,at)) }
       if(lista.length) await LN.schedule({notifications:lista});
+      AV_PROX=lista.length?{at:lista[0].schedule.at,n:(lista[0].largeBody.match(/•/g)||[]).length}:null; pintarAvProx();
     }catch(e){ console.warn('avisos',e) }
   },700);
 }
@@ -1933,14 +1940,15 @@ async function cambiarAvisos(on){
   const LN=CP.LocalNotifications, A=AVISO();
   if(on){ let p={}; try{ p=await LN.checkPermissions(); if(p.display!=='granted') p=await LN.requestPermissions() }catch(e){}
     if(p.display!=='granted'){ toast('Permite las notificaciones: Ajustes del teléfono → Aplicaciones → Bolsillo → Notificaciones'); on=false } }
-  A.on=on; store.set(AV_KEY,A); programarAvisos(); if(on) toast('Avisos activados · '+horaTxt(A.h));
+  A.on=on; store.set(AV_KEY,A); AV_PROX=undefined; programarAvisos(); if(on) toast('Avisos activados · '+horaTxt(A.h));
   const y=scrollY; rAjustes(); window.scrollTo(0,y);
 }
 async function probarAviso(){
   const LN=CP.LocalNotifications; let p={}; try{ p=await LN.checkPermissions(); if(p.display!=='granted') p=await LN.requestPermissions() }catch(e){}
   if(p.display!=='granted') return toast('Permite las notificaciones de Bolsillo en Ajustes del teléfono');
   const hoy=hoyLocal(), L=pendientesDelDia(hoy).concat(pendientesArrastrados(hoy));
-  try{ await LN.schedule({notifications:[avisoDe(L.length?L:['No hay nada urgente hoy. Así se verá tu resumen cuando lo haya.'],99,null)]}); toast('Aviso de prueba enviado') }
+  try{ await LN.schedule({notifications:[avisoDe(L.length?L:['No hay nada urgente hoy. Así se verá tu resumen cuando lo haya.'],200,new Date(Date.now()+60000))]});
+    toast('La prueba llegará en 1 minuto. Puedes cerrar Bolsillo para comprobarlo.') }
   catch(e){ toast('No se pudo enviar: '+(e.message||e)) }
 }
 if(AV_OK()){
@@ -2423,7 +2431,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='79';
+const APP_VER='80';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
