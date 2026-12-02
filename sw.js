@@ -1,8 +1,8 @@
 // Mis Finanzas — abre al instante (y sin señal) con la copia guardada; busca actualizaciones en segundo plano.
 // Cambia VERSION cuando actualices index.html. Siempre pregunta a GitHub si hay cambios (sin esperar su caché de 10 min).
-const VERSION = 'mf-v86';
+const VERSION = 'mf-v87';
 const FB = 'https://www.gstatic.com/firebasejs/12.11.0/';
-const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './inter.woff2', './icon-512.png', './apple-touch-icon.png',
+const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   FB + 'firebase-app.js', FB + 'firebase-auth.js', FB + 'firebase-firestore.js'];
 
 self.addEventListener('install', e => {
