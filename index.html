@@ -1346,11 +1346,13 @@ function rMovs(){
   const el=$('#v-movs');
   const q=S.q.trim().toLowerCase();
   const rg=perRango();
-  let f=D.mov.filter(x=>(!rg||(x.f>=rg[0]&&x.f<=rg[1]))&&(!S.tipo||x.t===S.tipo)&&(!S.acc||x.o===S.acc||x.d===S.acc)&&(!S.cat||x.c===S.cat)&&(!S.sub||x.s===S.sub));
-  if(q) f=f.filter(x=>(x.c+' '+x.s+' '+x.n+' '+x.o+' '+x.d+' '+x.m).toLowerCase().includes(q));
+  const pasa=x=>(!rg||(x.f>=rg[0]&&x.f<=rg[1]))&&(!S.tipo||x.t===S.tipo)&&(!S.acc||x.o===S.acc||x.d===S.acc)&&(!S.cat||x.c===S.cat)&&(!S.sub||x.s===S.sub)
+    &&(!q||(x.c+' '+x.s+' '+x.n+' '+x.o+' '+x.d+' '+(x._orig?x._orig.m:x.m)).toLowerCase().includes(q));
+  let f=D.mov.filter(pasa);
   f=ordenarRecientes(f);
   const grupos={}; f.forEach(x=>(grupos[x.f]=grupos[x.f]||[]).push(x));
-  const fT=f.filter(x=>!x.msiAnt), ing=suma(fT,'Ingreso'),gas=suma(fT,'Gasto');
+  // totales como en Inicio y Reportes: las compras a meses cuentan solo las mensualidades que caen en el periodo
+  const fT=movsR().filter(pasa), ing=suma(fT,'Ingreso'),gas=suma(fT,'Gasto'), conMsi=fT.some(x=>x._cuota);
   const tags=[S.acc&&['acc','Cuenta: '+S.acc],S.cat&&['cat','Categoría: '+S.cat],S.sub&&['sub',S.sub]].filter(Boolean);
   const per=perActual();
   el.innerHTML=(per==='mes'?monthBar():`<div class="busca-todo">${perLeyenda()}</div>`)+`
@@ -1358,7 +1360,7 @@ function rMovs(){
   ${per==='rango'?`<div class="rango"><label><span>Desde</span><input type="date" id="rDesde" value="${S.desde}" max="${S.hasta}"></label><label><span>Hasta</span><input type="date" id="rHasta" value="${S.hasta}" min="${S.desde}"></label></div>`:''}
   <div class="chips">${['','Gasto','Ingreso','Transferencia'].map(t=>`<button class="chip ${S.tipo===t?'on':''}" data-t="${t}">${t||'Todos'}</button>`).join('')}</div>
   ${tags.map(([k,l])=>`<span class="filter-tag">${esc(l)} <button data-x="${k}" style="color:inherit">✕</button></span>`).join('')}
-  <div class="small muted" style="padding:2px 4px">${f.length} movimientos · <span class="ing">+${fmt(ing)}</span> · <span class="gas">-${fmt(gas)}</span></div>
+  <div class="small muted" style="padding:2px 4px">${f.length} movimientos · <span class="ing">+${fmt(ing)}</span> · <span class="gas">-${fmt(gas)}</span>${conMsi?' · con mensualidades a meses':''}</div>
   ${Object.keys(grupos).length?Object.entries(grupos).map(([fe,arr])=>{
     const d=new Date(fe+'T12:00:00'); const neto=suma(arr,'Ingreso')-suma(arr,'Gasto');
     return `<div class="day"><span>${diaTexto(fe)}</span><span class="num">${neto?fmt(neto):''}</span></div><div class="items">${arr.map(itemHTML).join('')}</div>`}).join(''):'<div class="empty">No hay movimientos con estos filtros.</div>'}`;
@@ -2695,7 +2697,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='92';
+const APP_VER='93';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
