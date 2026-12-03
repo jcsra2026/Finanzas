@@ -1961,6 +1961,14 @@ if(AV_OK()){
 }
 
 
+/* Botón / gesto Atrás de Android (app Bolsillo): retrocede dentro de la app y, estando en Inicio, la manda al fondo como cualquier app.
+   (Sin esto, el complemento de Android no hacía nada al llegar al principio del historial y la app no salía.) */
+if(NATIVO&&CP.App){ try{ CP.App.addListener('backButton',()=>{
+  const st=history.state||{};
+  if(st.sid===SID&&(nivel()>0||st.modal||st.kp||st.menu||st.cal)) history.back();
+  else if(!BLOQ&&S.view!=='inicio'&&S.view!=='setup') ir('inicio',false,true);
+  else CP.App.minimizeApp().catch(()=>CP.App.exitApp());
+ }) }catch(e){} }
 /* reserva el ancho en negrita de chips y nombres de acento (ver CSS) */
 function anchoNegrita(){ document.querySelectorAll('.chip,.acentos button span').forEach(e=>{ const t=e.textContent.trim(); if(e.dataset.bt!==t) e.dataset.bt=t }) }
 new MutationObserver(anchoNegrita).observe(document.body,{childList:true,subtree:true});
@@ -2439,7 +2447,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='87';
+const APP_VER='88';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
