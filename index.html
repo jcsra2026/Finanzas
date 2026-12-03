@@ -425,6 +425,7 @@ details.cat-block .subs{padding:0 0 10px 48px}
 .ese-row .mid{flex:1;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ese-seg{display:flex;gap:6px;flex:none}.ese-seg .chip{padding:6px 11px;font-size:calc(13px*var(--fs))}
 .ese-bar{display:flex;height:14px;border-radius:5px;overflow:hidden;gap:2px;margin:4px 0 10px}.ese-bar i{display:block;min-width:3px}
 .ese-ley{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}.ese-ley>div{display:flex;flex-direction:column;gap:1px}.ese-ley span{font-size:calc(12px*var(--fs));color:var(--muted)}.ese-ley span i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}.ese-ley b{font-weight:700}.ese-ley small{font-size:calc(12px*var(--fs))}
+.rep-sub{font-size:calc(12px*var(--fs));font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:14px 0 2px}.rep-sub small{display:block;text-transform:none;letter-spacing:0;font-weight:500}
 .mes-res .mes-l{padding:7px 0;border-top:1px solid var(--line);font-size:calc(14px*var(--fs))}.mes-res .mes-l:first-of-type{border-top:0;padding-top:0;font-weight:700}
 </style>
 </head>
@@ -629,7 +630,7 @@ const CAT_DE_FB={
   sub:d=>{const x=d.data();return {id:d.id,nombre:x.nombre,cat:x.categoria}},
   met:d=>{const x=d.data();return {id:d.id,nombre:x.nombre,tipo:x.tipo,inicial:x.inicial}},
   pre:d=>{const x=d.data();return {id:d.id,cat:x.categoria,monto:x.monto}},
-  rec:d=>{const x=d.data();return {id:d.id,nombre:x.nombre,t:x.tipo,c:x.categoria,s:x.subcategoria||'',o:x.metodo_origen,d:x.metodo_destino||'',m:x.importe,n:x.nota||'',frec:x.frecuencia,dia:x.dia,prox:x.proxima,activo:x.activo}},
+  rec:d=>{const x=d.data();return {id:d.id,nombre:x.nombre,t:x.tipo,c:x.categoria,s:x.subcategoria||'',o:x.metodo_origen,d:x.metodo_destino||'',m:x.importe,n:x.nota||'',frec:x.frecuencia,dia:x.dia,prox:x.proxima,activo:x.activo,aviso:x.aviso!==false}},
   tar:d=>{const x=d.data();return {id:d.id,met:x.metodo,corte:x.diaCorte,pago:x.diaPago,limite:x.limite,alerta:x.alertaPct}}
 };
 const CAT_A_FB={
@@ -637,7 +638,7 @@ const CAT_A_FB={
   sub:p=>({nombre:p.nombre,categoria:p.cat}),
   met:p=>({nombre:p.nombre,tipo:p.tipo,inicial:Number(p.inicial)||0}),
   tar:p=>({metodo:p.met,diaCorte:Number(p.corte)||0,diaPago:Number(p.pago)||0,limite:Number(p.limite)||0,alertaPct:Number(p.alerta)||0}),
-  rec:r=>({nombre:r.nombre,tipo:r.t,categoria:r.c,subcategoria:r.s||'',metodo_origen:r.o,metodo_destino:r.d||'',importe:Number(r.m),nota:r.n||'',frecuencia:r.frec,dia:r.dia,proxima:r.prox,activo:!!r.activo})
+  rec:r=>({nombre:r.nombre,tipo:r.t,categoria:r.c,subcategoria:r.s||'',metodo_origen:r.o,metodo_destino:r.d||'',importe:Number(r.m),nota:r.n||'',frecuencia:r.frec,dia:r.dia,proxima:r.prox,activo:!!r.activo,aviso:r.aviso!==false})
 };
 
 async function fbGetData(){
@@ -1443,6 +1444,7 @@ function rResumen(el){
   <div class="card"><h2>Gastos por método de pago</h2>${pmL.length?barras(pmL,pmL[0][1],k=>colorMet(k)):'<div class="muted small">Sin gastos.</div>'}</div>`;
   if(S.rep==='mes') bindMonth(el);
   const ge2=el.querySelector('#goEse2'); if(ge2) ge2.onclick=irEsenciales;
+  bindRepetidos(el);
   el.querySelectorAll('[data-r]').forEach(c=>c.onclick=()=>{S.rep=c.dataset.r;rReportes()});
   el.querySelectorAll('.card').forEach((card,i)=>card.querySelectorAll(':scope > .bar-row[data-k]').forEach(r=>r.onclick=()=>{
     const t=card.querySelector('h2').textContent.startsWith('Ingresos por')?'Ingreso':'Gasto'; const k=t+r.dataset.k; S.repOpen[k]=!S.repOpen[k]; rReportes()}));
@@ -1464,12 +1466,24 @@ function cargosRepetidos(){
     r.push({x,cada:T[0],mes:x.m*30.4/per,anio:x.m*365/per}) });
   return r.sort((p,q)=>q.anio-p.anio);
 }
+const POR_MES={Semanal:52/12,Quincenal:365/15/12,Mensual:1,Bimestral:1/2,Trimestral:1/3,Anual:1/12};
 function repetidosHTML(){
-  const L=cargosRepetidos(); if(!L.length) return '';
-  const anio=L.reduce((a,r)=>a+r.anio,0), mes=L.reduce((a,r)=>a+r.mes,0);
-  return `<div class="card"><h2>Cargos que se repiten</h2><div class="small muted" style="margin:-4px 0 8px">Mismo concepto e importe cada semana, quincena o mes. Revisa si todos siguen valiendo la pena.</div>
-    <div class="hero" style="margin-bottom:4px"><div class="stat"><small>Al mes</small><b class="num">${fmt0(mes)}</b></div><div class="stat"><small>Al año</small><b class="num gas">${fmt0(anio)}</b></div></div>
-    ${L.map(r=>`<div class="al-row"><div class="av" style="background:${color(r.x.c)}22;color:${color(r.x.c)}">${icoCat(r.x.c)}</div><div class="mid"><div class="t1">${esc(r.x.s||r.x.c)}</div><div class="t2">${esc(r.x.o)} · cada ${r.cada} · último ${fCorta(r.x.f)}</div></div><div class="right"><div class="num" style="font-weight:700">${fmt0(r.x.m)}</div><div class="small muted">${fmt0(r.anio)}/año</div></div></div>`).join('')}</div>`;
+  const rec=D.rec.filter(r=>r.activo&&r.t==='Gasto').map(r=>({r,mes:(+r.m||0)*(POR_MES[r.frec]||1)})).sort((a,b)=>b.mes-a.mes);
+  const det=cargosRepetidos().filter(d=>!D.rec.some(r=>r.activo&&r.t==='Gasto'&&r.c===d.x.c&&(r.s||'')===(d.x.s||'')));
+  if(!rec.length&&!det.length) return '';
+  const mes=rec.reduce((a,x)=>a+x.mes,0)+det.reduce((a,x)=>a+x.mes,0);
+  const av=c=>`<div class="av" style="background:${color(c)}22;color:${color(c)}">${icoCat(c)}</div>`;
+  return `<div class="card"><h2>Cargos que se repiten</h2>
+    <div class="hero" style="margin-bottom:4px"><div class="stat"><small>Al mes</small><b class="num">${fmt0(mes)}</b></div><div class="stat"><small>Al año</small><b class="num gas">${fmt0(mes*12)}</b></div></div>
+    ${rec.length?`<div class="rep-sub">Tus recurrentes</div>${rec.map(({r,mes})=>`<button class="al-row msi-row" data-rec-ed="${esc(r.id)}">${av(r.c)}<div class="mid"><div class="t1">${esc(r.nombre)}</div><div class="t2">${esc(r.o||'—')} · ${r.frec.toLowerCase()}${r.aviso===false?' · sin aviso':''}</div></div><div class="right"><div class="num" style="font-weight:700">${fmt0(r.m)}</div><div class="small muted">${fmt0(mes*12)}/año</div></div></button>`).join('')}`:''}
+    ${det.length?`<div class="rep-sub">Se repiten y no son recurrentes<small>Mismo importe cada semana, quincena o mes</small></div>${det.map(d=>`<div class="al-row">${av(d.x.c)}<div class="mid"><div class="t1">${esc(d.x.s||d.x.c)}</div><div class="t2">${esc(d.x.o)} · cada ${d.cada} · ${fmt0(d.x.m)}</div></div><div class="right"><button class="pill-btn ghost" data-hacer-rec="${esc(d.x.id)}" data-cada="${d.cada}">Hacer recurrente</button></div></div>`).join('')}`:''}
+  </div>`;
+}
+function bindRepetidos(el){
+  el.querySelectorAll('[data-rec-ed]').forEach(b=>b.onclick=()=>formRec(D.rec.find(r=>r.id===b.dataset.recEd)));
+  el.querySelectorAll('[data-hacer-rec]').forEach(b=>b.onclick=()=>{ const x=D.mov.find(m=>m.id===b.dataset.hacerRec); if(!x) return;
+    const frec={semana:'Semanal',quincena:'Quincenal',mes:'Mensual'}[b.dataset.cada]||'Mensual'; const prox=avanzar(x.f,frec);   // la siguiente después del último registrado (si ya pasó, sale como pendiente de registrar)
+    formRec({id:'',nombre:x.s||x.c,t:'Gasto',c:x.c,s:x.s||'',o:x.o,d:'',m:x.m,n:'',frec,prox,activo:true,aviso:true}) });
 }
 /* ---- Tu mes en resumen (Inicio los días 1–3 y aviso del día 1) ---- */
 function resumenMes(m){
@@ -2031,9 +2045,10 @@ function formRec(r){
       <div class="row2" style="gap:10px"><div style="flex:1"><div class="lbl">Se repite</div>${ddHTML('rFrec',FRECS.map(v=>[v,v]),R.frec)}</div>
       <div style="flex:1"><div class="lbl">Próxima fecha</div><input type="date" class="field" id="rProx" value="${R.prox||''}"></div></div>
       <div class="lbl">Nota</div><div class="field ce" contenteditable="true" role="textbox" data-ce id="rNota" enterkeyhint="done">${esc(R.n)}</div>
-      <label class="set-item" style="margin-top:10px"><input type="checkbox" id="rAct" ${R.activo?'checked':''} style="width:20px;height:20px"><span class="mid">Activo</span></label>`;
+      <label class="set-item" style="margin-top:10px"><input type="checkbox" id="rAct" ${R.activo?'checked':''} style="width:20px;height:20px"><span class="mid">Activo</span></label>
+      <label class="set-item" style="border:0"><input type="checkbox" id="rAvi" ${R.aviso!==false?'checked':''} style="width:20px;height:20px"><span class="mid">Avisarme en el resumen diario<div class="small muted">Si lo apagas, sigue saliendo en Inicio para registrarlo con un toque.</div></span></label>`;
     kpCampo($('#rImp'),'sheet2');
-    const leer=()=>{R.nombre=$('#rNom').value;R.m=$('#rImp').value;R.prox=$('#rProx').value;R.n=$('#rNota').value;R.activo=$('#rAct').checked};
+    const leer=()=>{R.nombre=$('#rNom').value;R.m=$('#rImp').value;R.prox=$('#rProx').value;R.n=$('#rNota').value;R.activo=$('#rAct').checked;R.aviso=$('#rAvi').checked};
     bindDD($('#form2Body'),'rTipo',v=>{leer();R.t=v;R.c=v==='Transferencia'?'Transferencia':'';R.s='';dibujar()});
     bindDD($('#form2Body'),'rCat',v=>{leer();R.c=v;R.s='';dibujar()});
     bindDD($('#form2Body'),'rSub',v=>{R.s=v});
@@ -2133,7 +2148,7 @@ function pendientesDelDia(d){
     estadoTarjetas().forEach(e=>{
       if(!e.pagado&&e.dias>=0&&e.dias<=3) L.push('Pago '+e.met+(e.dias===0?' vence hoy':e.dias===1?' vence mañana':' vence en '+e.dias+' días')+(e.deuda<0?' · '+fmt(-e.deuda):''));
       if(e.diasCorte===0) L.push('Hoy es el corte de '+e.met) });
-    D.rec.forEach(r=>{ if(r.activo&&r.prox===d) L.push((r.t==='Ingreso'?'Registrar ':'Toca registrar ')+r.nombre+' · '+fmt(+r.m||0)) });
+    D.rec.forEach(r=>{ if(r.activo&&r.aviso!==false&&r.prox===d) L.push((r.t==='Ingreso'?'Registrar ':'Toca registrar ')+r.nombre+' · '+fmt(+r.m||0)) });
     apartados().forEach(a=>{ const n=dias(d,a.prox); if(n===0) L.push('Hoy toca '+a.nombre+' · '+fmt0(a.monto)); else if(n===7) L.push('En 7 días: '+a.nombre+' · '+fmt0(a.monto)) });
     if(partes(d)[2]===1){ const ant=mesAdd(d.slice(0,7),-1); planesMSI(d.slice(0,7)).filter(p=>p.fin===ant).forEach(p=>L.push('Terminaste de pagar '+p.nombre+': liberas '+fmt0(p.cuota)+' al mes')) }
   } finally { D.hoy=h0 }
@@ -2143,7 +2158,7 @@ function pendientesDelDia(d){
 function pendientesArrastrados(d){
   const L=[];
   utilizacion().filter(u=>u.estado==='pasado').forEach(u=>L.push('Rebasaste el tope de '+u.met+' ('+Math.round(u.pct)+'% usado)'));
-  D.rec.filter(r=>r.activo&&r.prox&&r.prox<d).forEach(r=>L.push('Atrasado: '+r.nombre+' · '+fmt(+r.m||0)));
+  D.rec.filter(r=>r.activo&&r.aviso!==false&&r.prox&&r.prox<d).forEach(r=>L.push('Atrasado: '+r.nombre+' · '+fmt(+r.m||0)));
   return L;
 }
 function avisoDe(L,i,at){ return {id:AV_BASE+i,title:L.length===1?'Bolsillo · 1 pendiente':'Bolsillo · '+L.length+' pendientes',
@@ -2697,7 +2712,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='93';
+const APP_VER='94';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
