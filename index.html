@@ -1603,11 +1603,18 @@ function rTarjetas(el){
     const items=Object.entries(byC).sort((a,b)=>b[1]-a[1]);
     const pc=partes(e.corteF), corteAnt=fecha(pc[0],pc[1]-1,e.corte);
     const ant=movsR().filter(x=>x.o===t&&x.t==='Gasto'&&x.f>corteAnt&&x.f<=e.corteF).reduce((a,x)=>a+x.m,0);
+    // lo que falta de compras a meses que el banco aún no cobra (mensualidades después del último corte)
+    const msiPend=D.mov.filter(x=>x.t==='Gasto'&&x.msi>1&&x.o===t).reduce((a,x)=>a+mensualidades(x).filter(c=>c.f>e.corteF).reduce((b,c)=>b+c.m,0),0);
+    const deuda=Math.abs(Math.min(0,sal[t]||0)), nMsi=g.filter(x=>x._cuota).reduce((a,x)=>a+x.m,0);
+    const estado=e.periodo<=0.005?'<span class="small muted">Sin pago</span>'
+      :e.aPagar<=0.005?'<span class="badge" style="background:var(--ing-soft);color:var(--ing);margin:0">✓ Pagado</span>'
+      :`<span class="badge ${e.dias<0||e.dias<=3?'red':'amber'}" style="margin:0">${e.dias<0?'Vencido':e.pagadoMonto>0.005?'Faltan '+fmt(e.aPagar):e.dias===0?'Hoy':cuando(e.dias)}</span>`;
+    const fila=(t1,t2,v,v2,cls,first)=>`<div style="display:flex;align-items:center;gap:10px;padding:10px 0;${first?'':'border-top:1px solid var(--line)'}"><div style="flex:1;min-width:0"><div style="font-weight:600">${t1}</div><div class="small muted">${t2}</div></div><div style="text-align:right"><div class="num ${cls||''}" style="font-weight:700">${v}</div><div class="small muted">${v2}</div></div></div>`;
+    const u=utilizacion().find(x=>x.met===t);
     return {t,tot,html:`<div class="card"><h2 style="display:flex;justify-content:space-between"><span>${esc(t)}</span><span class="badge ${e.diasCorte<=3?'amber':''}" style="${e.diasCorte>3?'background:var(--acc-soft);color:var(--acc)':''}">corte ${e.diasCorte===0?'hoy':cuando(e.diasCorte)}</span></h2>
-      <div class="hero" style="margin-bottom:6px"><div class="stat"><small>Llevas en este periodo</small><b class="num ${tot>0?'gas':''}">${fmt(tot)}</b><div class="delta muted">${g.length} ${g.length===1?'compra':'compras'} desde el ${fCorta(addDays(e.corteF,1))}${g.some(x=>x._cuota)?' · incluye '+fmt0(g.filter(x=>x._cuota).reduce((a,x)=>a+x.m,0))+' de mensualidades':''}</div></div>
-      <div class="stat"><small>Periodo anterior completo</small><b class="num">${fmt(ant)}</b><div class="delta muted">${e.periodo>0.005?'Pago del periodo '+fmt(e.periodo)+(e.aPagar>0.005?(e.pagadoMonto>0.005?' · faltan '+fmt(e.aPagar):' · límite '+fCorta(e.pagoF)):' · pagado'):'Sin pago este periodo'}<br>Deuda actual ${fmt(Math.abs(Math.min(0,sal[t]||0)))}</div></div></div>
-      ${utilBar(t)}<div style="height:8px"></div>
-      ${items.length?barras(items,items[0][1],k=>color(k)):'<div class="small muted">Sin compras en este periodo.</div>'}</div>`}});
+      ${fila('Por pagar','Corte '+fCorta(e.corteF)+' · límite '+fCorta(e.pagoF),fmt(e.periodo),estado,'',true)}
+      ${fila('Este periodo',fCorta(addDays(e.corteF,1))+' – '+fCorta(e.proxCorte)+' · '+g.length+' compras',fmt(tot),'anterior '+fmt(ant),tot>0?'gas':'')}
+      ${fila('Deuda total',msiPend>0.005?'Incluye '+fmt0(msiPend)+' a meses':'Sin compras a meses',fmt(deuda),u?Math.round(u.pct)+' % del límite':'')}</div>`}});
   bloques.sort((a,b)=>b.tot-a.tot);
   const sinCfg=bloques.filter(b=>b.sinCfg);
   el.innerHTML=msiCardHTML()+(bloques.filter(b=>!b.sinCfg).map(b=>b.html).join('')+(sinCfg.length?`<div class="card"><h2>Sin día de corte</h2>${sinCfg.map(b=>`<div class="set-item"><div class="mid">${esc(b.t)}</div><button class="tiny-btn" data-cfg="${esc(b.t)}">Configurar</button></div>`).join('')}</div>`:'')||'<div class="empty">No tienes tarjetas de crédito.</div>');
@@ -2658,7 +2665,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='99';
+const APP_VER='101';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
