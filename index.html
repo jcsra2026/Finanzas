@@ -900,10 +900,10 @@ function planesMSI(m){ m=m||(D.hoy||hoyLocal()).slice(0,7);
     const k=Math.min(x.msi,Math.max(0,(+m.slice(0,4)-+ini.slice(0,4))*12+(+m.slice(5)-+ini.slice(5))+1));
     const falta=c.filter(q=>q.f.slice(0,7)>=m).reduce((a,q)=>a+q.m,0);
     return {x,c,ini,fin,k,cuota:c[0].m,falta,activo:fin>=m&&ini<=m,futuro:ini>m,nombre:x.n||x.s||x.c} }) }
-function saldos(){
+function saldos(hasta){   // hasta (opcional): saldo al final de ese día
   const s={}; D.met.forEach(m=>s[m.nombre]=m.inicial);
   D.mov.forEach(x=>{
-    if(x.msiAnt) return;   // plan a meses de antes de usar Bolsillo: su deuda ya está en el saldo inicial
+    if(x.msiAnt||(hasta&&x.f>hasta)) return;   // plan a meses de antes de usar Bolsillo: su deuda ya está en el saldo inicial
     if(!(x.o in s)) s[x.o]=0;
     if(x.t==='Ingreso') s[x.o]+=x.m;
     else if(x.t==='Gasto') s[x.o]-=x.m;
@@ -934,9 +934,17 @@ function estadoTarjetas(){
     let corte=fecha(h[0],h[1],t.corte); if(corte>hoy) corte=fecha(h[0],h[1]-1,t.corte);
     const c=partes(corte); let pago=fecha(c[0],c[1],t.pago); if(pago<=corte) pago=fecha(c[0],c[1]+1,t.pago);
     let pc=fecha(h[0],h[1],t.corte); if(pc<=hoy) pc=fecha(h[0],h[1]+1,t.corte);
-    const pagosReg=D.mov.filter(x=>x.t==='Transferencia'&&x.d===t.met&&x.f>corte&&x.f<=hoy);
+    const pagosReg=D.mov.filter(x=>x.t==='Transferencia'&&x.d===t.met&&x.f>corte&&x.f<=hoy), pagadoMonto=pagosReg.reduce((a,x)=>a+x.m,0);
+    // Pago del periodo = deuda al corte − lo que falta de las compras a meses después de ese corte
+    // (= compras normales del periodo + mensualidades que tocan + saldo que hubiera quedado sin pagar).
+    // A pagar = pago del periodo − todas las transferencias a la tarjeta desde el día después del corte (sin pasar de la deuda de hoy).
+    // Si da 0 no hay nada que avisar.
+    const deuda=sal[t.met]||0, deudaCorte=saldos(corte)[t.met]||0;
+    const msiFalta=D.mov.filter(x=>x.t==='Gasto'&&x.msi>1&&x.o===t.met&&x.f<=corte).reduce((a,x)=>a+mensualidades(x).filter(c=>c.f>corte).reduce((b,c)=>b+c.m,0),0);
+    const periodo=Math.max(0,-deudaCorte-msiFalta);
+    const aPagar=Math.max(0,Math.min(periodo-pagadoMonto,Math.max(0,-deuda)));
     return {...t,corteF:corte,pagoF:pago,proxCorte:pc,dias:dias(hoy,pago),diasCorte:dias(hoy,pc),
-      pagado:pagosReg.length>0,pagadoMonto:pagosReg.reduce((a,x)=>a+x.m,0),deuda:sal[t.met]||0};
+      pagado:aPagar<0.005,pagadoMonto,deuda,deudaCorte,msiFalta,periodo,aPagar};
   });
 }
 /* utilización de tarjetas: deuda actual ÷ límite de crédito, contra el tope que elijas */
@@ -1179,7 +1187,7 @@ function alertasHTML(){
   if(!tj.length&&!rc.length&&!cortes.length&&!ut.length) return '';
   const badge=n=>n<0?'<span class="badge red">Vencido</span>':n<=3?'<span class="badge red">'+(n===0?'Hoy':n+' d')+'</span>':n<=7?'<span class="badge amber">'+n+' d</span>':'';
   const filas=[
-    ...tj.map(e=>{const c=color(e.met);return `<div class="al-row">${avMet(e.met)}<div class="mid"><div class="t1">Pago ${esc(e.met)}${badge(e.dias)}</div><div class="t2">${e.dias<0?'Fecha límite fue el '+fCorta(e.pagoF)+' · sin pago registrado':'Fecha límite '+fCorta(e.pagoF)+' · '+cuando(e.dias)}</div></div><div class="right"><div class="small muted">Deuda actual</div><div class="num gas" style="font-weight:700">${fmt(Math.abs(Math.min(0,e.deuda)))}</div><div class="al-btns"><button class="pill-btn" data-pay="${esc(e.met)}">Pagar</button></div></div></div>`}),
+    ...tj.map(e=>{const c=color(e.met);return `<div class="al-row">${avMet(e.met)}<div class="mid"><div class="t1">Pago ${esc(e.met)}${badge(e.dias)}</div><div class="t2">${e.dias<0?'Fecha límite fue el '+fCorta(e.pagoF)+(e.pagadoMonto>0.005?'':' · sin pago registrado'):'Fecha límite '+fCorta(e.pagoF)+' · '+cuando(e.dias)}${e.pagadoMonto>0.005?' · pagado '+fmt(e.pagadoMonto)+' de '+fmt(e.periodo):''}</div></div><div class="right"><div class="small muted">${e.pagadoMonto>0.005?'Falta por pagar':'Pago del periodo'}</div><div class="num gas" style="font-weight:700">${fmt(e.aPagar)}</div><div class="al-btns"><button class="pill-btn" data-pay="${esc(e.met)}">Pagar</button></div></div></div>`}),
     ...ut.map(u=>{const c=color(u.met),p=u.estado==='pasado';return `<div class="al-row" data-util="${esc(u.met)}" style="cursor:pointer">${avMet(u.met)}<div class="mid"><div class="t1" style="white-space:normal">${esc(u.met)}<span class="badge ${p?'red':'amber'}">${p?'Pasaste tu tope':'Cerca del tope'}</span></div><div class="t2">${u.pct.toFixed(0)}% usado · tope ${u.tope}%</div></div><div class="right"><div class="small muted">Deuda</div><div class="num ${p?'gas':''}" style="font-weight:700;${p?'':'color:#F59E0B'}">${fmt(u.deuda)}</div></div></div>`}),
     ...cortes.map(e=>{const c=color(e.met);return `<div class="al-row">${avMet(e.met)}<div class="mid"><div class="t1">Corte ${esc(e.met)}<span class="badge amber">${e.diasCorte===0?'Hoy':cuando(e.diasCorte)}</span></div><div class="t2">${fCorta(e.proxCorte)}</div></div></div>`}),
     ...rc.map(r=>{const n=dias(hoy,r.prox);const c=r.t==='Transferencia'?'var(--tra)':color(r.c);const cls=r.t==='Ingreso'?'ing':r.t==='Gasto'?'gas':'tra';
@@ -1190,7 +1198,7 @@ function alertasHTML(){
 function bindAlertas(el){
   el.querySelectorAll('[data-util]').forEach(r=>r.onclick=()=>ir('cuentas'));
   el.querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>{const e=estadoTarjetas().find(x=>x.met===b.dataset.pay);
-    abrirForm({id:'',f:D.hoy||hoyLocal(),t:'Transferencia',c:'Transferencia',s:'',o:mejorOrigenPara(e.met),d:e.met,m:'',n:'Pago tarjeta'})});
+    abrirForm({id:'',f:D.hoy||hoyLocal(),t:'Transferencia',c:'Transferencia',s:'',o:mejorOrigenPara(e.met),d:e.met,m:e&&e.aPagar>0?String(Math.round(e.aPagar*100)/100):'',n:'Pago tarjeta'})});
   el.querySelectorAll('[data-reg]').forEach(b=>b.onclick=()=>{const r=D.rec.find(x=>x.id===b.dataset.reg);if(!r)return;
     abrirForm({id:'',f:D.hoy||hoyLocal(),t:r.t,c:r.c,s:r.s,o:r.o,d:r.d,m:r.m,n:r.n,_rec:r.id})});
   el.querySelectorAll('[data-skip]').forEach(b=>b.onclick=async()=>{const r=D.rec.find(x=>x.id===b.dataset.skip);if(!r)return;
@@ -2083,7 +2091,7 @@ function pendientesDelDia(d){
   const h0=D.hoy; D.hoy=d; const L=[];
   try{
     estadoTarjetas().forEach(e=>{
-      if(!e.pagado&&e.dias>=0&&e.dias<=3) L.push('Pago '+e.met+(e.dias===0?' vence hoy':e.dias===1?' vence mañana':' vence en '+e.dias+' días')+(e.deuda<0?' · '+fmt(-e.deuda):''));
+      if(!e.pagado&&e.dias>=0&&e.dias<=3) L.push('Pago '+e.met+(e.dias===0?' vence hoy':e.dias===1?' vence mañana':' vence en '+e.dias+' días')+' · '+fmt(e.aPagar));
       if(e.diasCorte===0) L.push('Hoy es el corte de '+e.met) });
     D.rec.forEach(r=>{ if(r.activo&&r.aviso!==false&&r.prox===d) L.push((r.t==='Ingreso'?'Registrar ':'Toca registrar ')+r.nombre+' · '+fmt(+r.m||0)) });
     if(partes(d)[2]===1){ const ant=mesAdd(d.slice(0,7),-1); planesMSI(d.slice(0,7)).filter(p=>p.fin===ant).forEach(p=>L.push('Terminaste de pagar '+p.nombre+': liberas '+fmt0(p.cuota)+' al mes')) }
@@ -2649,7 +2657,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='96';
+const APP_VER='98';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
