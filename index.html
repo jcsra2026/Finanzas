@@ -623,8 +623,8 @@ aplicarApariencia();
    presupuestos, recurrentes, tarjetas y config/app. */
 const FB_COLS={cat:'categorias',sub:'subcategorias',met:'metodos',pre:'presupuestos',rec:'recurrentes',tar:'tarjetas'};
 // Movimiento: claves cortas de la app <-> campos de Firestore
-const MOV_A_FB=m=>({id:m.id,fecha:m.f,tipo:m.t,categoria:m.c,subcategoria:m.s||'',metodo_origen:m.o,metodo_destino:m.d||'',importe:Number(m.m),nota:(m.n||'').trim(),...(m.ts?{creado:m.ts}:{}),...(m.msi>1?{msi:m.msi}:{}),...(m.msi>1&&m.msiAnt?{msi_previo:true}:{})});
-const MOV_DE_FB=d=>{const x=d.data();return {id:d.id,f:x.fecha,t:x.tipo,c:x.categoria,s:x.subcategoria||'',o:x.metodo_origen,d:x.metodo_destino||'',m:x.importe,n:x.nota||'',ts:x.creado||0,msi:x.msi||0,msiAnt:!!x.msi_previo}};
+const MOV_A_FB=m=>({id:m.id,fecha:m.f,tipo:m.t,categoria:m.c,subcategoria:m.s||'',metodo_origen:m.o,metodo_destino:m.d||'',importe:Number(m.m),nota:(m.n||'').trim(),...(m.ts?{creado:m.ts}:{}),...(m.msi>1?{msi:m.msi}:{}),...(m.msi>1&&m.msiAnt?{msi_previo:true}:{}),...(m.msi>1&&m.msiCuota>0?{msi_cuota:Number(m.msiCuota)}:{})});
+const MOV_DE_FB=d=>{const x=d.data();return {id:d.id,f:x.fecha,t:x.tipo,c:x.categoria,s:x.subcategoria||'',o:x.metodo_origen,d:x.metodo_destino||'',m:x.importe,n:x.nota||'',ts:x.creado||0,msi:x.msi||0,msiAnt:!!x.msi_previo,msiCuota:x.msi_cuota||0}};
 const CAT_DE_FB={
   cat:d=>{const x=d.data();return {id:d.id,nombre:x.nombre,tipo:x.tipo,icono:x.icono||'',color:x.color||'',ese:x.esencial===true?1:x.esencial===false?0:null}},
   sub:d=>{const x=d.data();return {id:d.id,nombre:x.nombre,cat:x.categoria}},
@@ -886,7 +886,8 @@ window.addEventListener('online',vaciarCola);
    Un plan de antes de usar Bolsillo (msiAnt) no mueve saldos y solo cuenta sus mensualidades desde el primer mes con datos. */
 var MR=null;   // var: se puede limpiar desde funciones definidas antes
 function inicioDatos(){ let m='9999-99'; D.mov.forEach(x=>{ if(!x.msiAnt&&x.f<m) m=x.f }); return m.slice(0,7) }
-function mensualidades(x){ const n=x.msi|0, p=partes(x.f), base=Math.floor(x.m/n*100)/100, r=[];
+function cuotaMSI(m,n,c){ return c>0&&c*(n-1)<m?Math.round(c*100)/100:Math.floor(m/n*100)/100 }   // mensualidad del banco (si la diste) o total ÷ meses
+function mensualidades(x){ const n=x.msi|0, p=partes(x.f), base=cuotaMSI(x.m,n,x.msiCuota), r=[];
   for(let k=0;k<n;k++) r.push({...x,f:fecha(p[0],p[1]+k,p[2]),m:k===n-1?Math.round((x.m-base*(n-1))*100)/100:base,_cuota:k+1,_orig:x});
   return r }
 function movsR(){
@@ -1072,7 +1073,7 @@ function render(){
 /* ============ vistas ============ */
 function itemHTML(x){
   const nombre=x.t==='Transferencia'?`${x.o} → ${x.d}`:(x.s||x.c);
-  const det=x.t==='Transferencia'?(x.n||'Transferencia'):[x.s?x.c:'',x.o,x.msi>1?x.msi+' MSI'+(x.msiAnt?' (plan anterior)':' · '+fmt0(x.m/x.msi)+'/mes'):'',x.n].filter(Boolean).join(' · ');
+  const det=x.t==='Transferencia'?(x.n||'Transferencia'):[x.s?x.c:'',x.o,x.msi>1?x.msi+' MSI'+(x.msiAnt?' (plan anterior)':' · '+fmt(cuotaMSI(x.m,x.msi,x.msiCuota))+'/mes'):'',x.n].filter(Boolean).join(' · ');
   const cls=x.t==='Gasto'?'gas':x.t==='Ingreso'?'ing':'tra';
   const sig=x.t==='Gasto'?'-':x.t==='Ingreso'?'+':'';
   const col=x.t==='Transferencia'?'var(--tra)':color(x.c);
@@ -1580,7 +1581,7 @@ function msiCardHTML(){
   const tot=por.map(o=>Object.values(o).reduce((a,b)=>a+b,0)), maxT=Math.max(1,...tot);
   const PCm=['var(--acc)','#F59E0B','#22C55E','#3B82F6','#EC4899','#14B8A6'], ct=t=>PCm[tarj.indexOf(t)%PCm.length];
   const esteMes=tot[0], falta=act.reduce((a,p)=>a+p.falta,0), ing=ingresoPromedio(), pct=ing?esteMes/ing*100:null;
-  const fila=p=>`<button class="al-row msi-row" data-mov="${esc(p.x.id)}"><div class="av" style="background:${color(p.x.c)}22;color:${color(p.x.c)}">${icoCat(p.x.c)}</div><div class="mid"><div class="t1">${esc(p.nombre)}</div><div class="t2">${esc(p.x.o)} · ${p.futuro?'empieza en '+mesCorto(p.ini).toLowerCase():'pago '+p.k+' de '+p.x.msi} · termina ${mesCorto(p.fin).toLowerCase()} ${p.fin.slice(0,4)}</div></div><div class="right"><div class="num" style="font-weight:700">${fmt0(p.cuota)}<small class="muted">/mes</small></div><div class="small muted">faltan ${fmt0(p.falta)}</div></div></button>`;
+  const fila=p=>`<button class="al-row msi-row" data-mov="${esc(p.x.id)}"><div class="av" style="background:${color(p.x.c)}22;color:${color(p.x.c)}">${icoCat(p.x.c)}</div><div class="mid"><div class="t1">${esc(p.nombre)}</div><div class="t2">${esc(p.x.o)} · ${p.futuro?'empieza en '+mesCorto(p.ini).toLowerCase():'pago '+p.k+' de '+p.x.msi} · termina ${mesCorto(p.fin).toLowerCase()} ${p.fin.slice(0,4)}</div></div><div class="right"><div class="num" style="font-weight:700">${fmt((p.c[Math.max(0,p.k-1)]||p.c[0]).m)}<small class="muted">/mes</small></div><div class="small muted">faltan ${fmt(p.falta)}</div></div></button>`;
   const terminados=P.filter(p=>!p.activo&&!p.futuro).length;
   return `<div class="card"><h2>Meses sin intereses</h2><div class="hero" style="margin-bottom:8px">
     <div class="stat"><small>Mensualidades este mes</small><b class="num">${fmt(esteMes)}</b>${pct!=null?`<div class="delta ${pct>=MSI_TOPE?'gas':'muted'}">${pct.toFixed(0)}% de tu ingreso${pct>=MSI_TOPE?' · alto':''}</div>`:''}</div>
@@ -2318,7 +2319,7 @@ function dibujarForm(focus){
     ${F.c?`<div class="lbl">Subcategoría</div><div class="chips wrap">${chipsHTML(subs,F.s,'s',`<button class="chip add" id="addSub">+ Nueva</button>`)}</div><div id="newSubBox"></div>`:''}`}
     <div class="lbl">${lblO}</div><div class="chips wrap">${chipsHTML(ordenarPorUso(mets,usoO),F.o,'o')}</div>
     ${esT?`<div class="lbl">Hacia</div><div class="chips wrap">${chipsHTML(ordenarPorUso(mets.filter(x=>x!==F.o),usoD),F.d,'d')}</div>`:''}
-    ${msiOK?`<div class="lbl">Meses sin intereses</div><div class="chips wrap">${MSI_OPC.concat(MSI_OPC.includes(F.msi|0)?[]:[F.msi|0]).map(n=>`<button class="chip ${(F.msi|0)===n?'on':''}" data-msi="${n}">${n||'No'}</button>`).join('')}</div><div class="small muted msi-txt" id="fMsiTxt"></div>
+    ${msiOK?`<div class="lbl">Meses sin intereses</div><div class="chips wrap">${MSI_OPC.concat(MSI_OPC.includes(F.msi|0)?[]:[F.msi|0]).map(n=>`<button class="chip ${(F.msi|0)===n?'on':''}" data-msi="${n}">${n||'No'}</button>`).join('')}</div><div class="small muted msi-txt" id="fMsiTxt"></div>${(F.msi|0)>1?`<div class="row2" style="gap:10px;align-items:center;margin-top:8px"><div class="small muted" style="flex:1">Mensualidad que cobra el banco <span style="opacity:.8">(si es distinta)</span></div><div class="field ce" id="fMsiCuota" style="flex:0 0 120px;text-align:right" data-ph="Opcional">${F.msiCuota>0?F.msiCuota:''}</div></div>`:''}
       ${antOK?`<div class="set-item msi-ant"><label class="sw"><input type="checkbox" id="fMsiAnt" ${F.msiAnt?'checked':''}><span></span></label><div class="mid"><div>Compra de antes de usar Bolsillo</div><div class="small muted">No cambia tus saldos (esa deuda ya está en el saldo inicial). Solo cuentan las mensualidades desde ${mesNombre(inicioDatos()).toLowerCase()}.</div></div></div>`:''}`:''}
     <div class="lbl">Fecha</div>
     <div class="row2"><div class="chips" style="padding:0"><button class="chip ${F.f===hoy?'on':''}" data-f="${hoy}">Hoy</button><button class="chip ${F.f===addDays(hoy,-1)?'on':''}" data-f="${addDays(hoy,-1)}">Ayer</button></div><input type="date" class="field" id="fFecha" value="${F.f}" style="flex:1"></div>
@@ -2350,6 +2351,7 @@ function dibujarForm(focus){
   body.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{F.f=b.dataset.f;dibujarForm()});
   body.querySelectorAll('[data-msi]').forEach(b=>b.onclick=()=>{F.msi=+b.dataset.msi;dibujarForm()});
   const ma=$('#fMsiAnt'); if(ma) ma.onchange=()=>{F.msiAnt=ma.checked};
+  const mc=$('#fMsiCuota'); if(mc){ kpCampo(mc,'sheet'); mc.addEventListener('input',()=>{ F.msiCuota=parseFloat(String(mc.value).replace(/[^0-9.]/g,''))||0; pintarMsi() }) }
   pintarMsi();
   const as=$('#addSub'); if(as) as.onclick=()=>{
     $('#newSubBox').innerHTML=`<div class="inline-new"><div class="field ce" contenteditable="true" role="textbox" data-ce id="nsName" enterkeyhint="done" data-ph="Nueva subcategoría de ${esc(F.c)}"></div><button class="btn pri" style="flex:none" id="nsOk">Añadir</button></div>`;
@@ -2391,7 +2393,8 @@ const MSI_OPC=[0,3,6,9,12,18,24];
 function pintarMsi(){ const F=S.form, e=$('#fMsiTxt'); if(!e||!F) return; const n=F.msi|0, v=evalImporte(F.m);
   if(n<2){ e.textContent=''; return }
   const p=partes(F.f), fin=fecha(p[0],p[1]+n-1,1).slice(0,7);
-  e.textContent=(v>0?n+' pagos de '+fmt(v/n)+' · ':'')+'el último en '+mesNombre(fin).toLowerCase() }
+  const c=v>0?cuotaMSI(v,n,F.msiCuota):0, ult=v>0?Math.round((v-c*(n-1))*100)/100:0;
+  e.textContent=(v>0?(Math.abs(ult-c)>=0.005?(n-1)+' pagos de '+fmt(c)+' y uno de '+fmt(ult):n+' pagos de '+fmt(c))+' · ':'')+'el último en '+mesNombre(fin).toLowerCase()+(F.msiCuota>0&&v>0&&F.msiCuota*(n-1)>=v?' · la mensualidad no puede ser tan alta':'') }
 function kpTecla(k){ if(!KP) return; let e=KP.get()||'';
   if(KP._nuevo){ KP._nuevo=false; if((/[\d.]/.test(k)||(k==='−'&&KP.signo))&&!/[+×÷%]/.test(e.replace(/^−/,''))&&!/\d−/.test(e)) e='' }   // al empezar a escribir, el número nuevo reemplaza al anterior
   const ult=e.slice(-1), num=(e.match(/[\d.]*%?$/)||[''])[0];
@@ -2455,7 +2458,7 @@ async function guardar(otro){
     const dup=D.mov.find(x=>x.t===F.t&&x.f===F.f&&x.c===c&&Math.abs(x.m-r)<0.005);
     if(dup&&!(await confirmar(`Ya registraste ${dup.s||dup.c} por ${fmt(dup.m)} el ${diaTexto(dup.f).toLowerCase()} (${dup.o}).\n\n¿Guardarlo otra vez?`,'Guardar','pri'))) return; }
   const m={id:F.id||('n'+Date.now().toString(36)),f:F.f,t:F.t,c:F.t==='Transferencia'?'Transferencia':F.c,s:F.s||'',o:F.o,d:F.t==='Transferencia'?F.d:'',m:Math.round(imp*100)/100,n:(F.n||'').trim(),ts:F.ts||(nuevo?Date.now():0)};
-  const conMsi=F.t==='Gasto'&&tipoMetodo(F.o)==='Crédito'&&(F.msi|0)>1; m.msi=conMsi?F.msi|0:0; m.msiAnt=conMsi&&!!F.msiAnt;
+  const conMsi=F.t==='Gasto'&&tipoMetodo(F.o)==='Crédito'&&(F.msi|0)>1; m.msi=conMsi?F.msi|0:0; m.msiAnt=conMsi&&!!F.msiAnt; m.msiCuota=conMsi&&F.msiCuota>0?Math.round(F.msiCuota*100)/100:0;
   // actualización optimista
   const i=D.mov.findIndex(x=>x.id===m.id); if(i>=0) D.mov[i]=m; else D.mov.push(m); MR=null;
   const rec=F._rec?D.rec.find(x=>x.id===F._rec):null, sig=rec?avanzar(rec.prox,rec.frec,rec.dia):'';
@@ -2667,7 +2670,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='102';
+const APP_VER='104';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
