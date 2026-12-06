@@ -2373,6 +2373,7 @@ function dibujarForm(focus){
   $('#formFoot').innerHTML=F._rec?`<button class="btn pri" id="fSave">Registrar</button>`:F.id?`<button class="btn dan" id="fDel" aria-label="Borrar"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button><button class="btn sec" id="fDup">Duplicar</button><button class="btn pri" id="fSave">Guardar</button>`
     :`<button class="btn sec" id="fSaveNew">Guardar y otro</button><button class="btn pri" id="fSave">Guardar</button>`;
   const body=$('#formBody');
+  if(focus) body.scrollTop=0;   // formulario nuevo (abrir, Guardar y otro, Duplicar): siempre desde arriba, con el importe a la vista
   /* Importe y Nota son campos "editables" (no <input>): así Chrome no muestra su barra de contraseñas/tarjetas/direcciones */
   const imp=$('#fImp');
   if(F._expr===undefined||kpEval(F._expr)!==evalImporte(F.m)) F._expr=String(F.m||'');
@@ -2712,7 +2713,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='94';
+const APP_VER='95';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
