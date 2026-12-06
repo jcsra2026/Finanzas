@@ -862,7 +862,7 @@ async function cargar(silencioso){
 function cola(){return store.get(QUEUE_KEY)||[]}
 function aplicarCola(){ // muestra lo pendiente encima de los datos del servidor
   cola().forEach(op=>{
-    if(op.fn==='guardarMovimiento'){const m=op.args[0];const i=D.mov.findIndex(x=>x.id===m.id);const r={...m,id:m.id||op.tmp,_pend:true};if(i>=0)D.mov[i]=r;else D.mov.push(r)}
+    if(op.fn==='guardarMovimiento'){const m=op.args[0];const i=D.mov.findIndex(x=>x.id===m.id);const r={...m,id:m.id||op.tmp,_pend:true};if(i>=0)D.mov[i]=r;else D.mov.push(r);MR=null}
     if(op.fn==='borrarMovimiento'){D.mov=D.mov.filter(x=>x.id!==op.args[0])}
     if(op.fn==='registrarRecurrente'){const r=D.rec.find(x=>x.id===op.args[0]);if(r)r.prox=op.args[2];const m=op.args[1];if(m&&!D.mov.some(x=>x.id===op.tmp))D.mov.push({...m,id:op.tmp,_pend:true})}
   });
@@ -884,16 +884,17 @@ window.addEventListener('online',vaciarCola);
    una compra a meses sin intereses cuenta como gasto solo su mensualidad, una por mes desde el mes de la compra
    (mismo día, o el último del mes). Los saldos, la deuda y el patrimonio siguen usando la compra completa (D.mov).
    Un plan de antes de usar Bolsillo (msiAnt) no mueve saldos y solo cuenta sus mensualidades desde el primer mes con datos. */
-let MR=null;
+var MR=null;   // var: se puede limpiar desde funciones definidas antes
 function inicioDatos(){ let m='9999-99'; D.mov.forEach(x=>{ if(!x.msiAnt&&x.f<m) m=x.f }); return m.slice(0,7) }
 function mensualidades(x){ const n=x.msi|0, p=partes(x.f), base=Math.floor(x.m/n*100)/100, r=[];
   for(let k=0;k<n;k++) r.push({...x,f:fecha(p[0],p[1]+k,p[2]),m:k===n-1?Math.round((x.m-base*(n-1))*100)/100:base,_cuota:k+1,_orig:x});
   return r }
 function movsR(){
-  if(MR&&MR.ref===D.mov&&MR.n===D.mov.length) return MR.v;
-  const ini=inicioDatos(), hoy=D.hoy||hoyLocal(), v=[];   // las mensualidades cuentan cuando llega su día (como un cargo real)
+  const hoy=D.hoy||hoyLocal();
+  if(MR&&MR.ref===D.mov&&MR.n===D.mov.length&&MR.hoy===hoy) return MR.v;   // se rehace si cambian los movimientos o el día
+  const ini=inicioDatos(), v=[];   // las mensualidades cuentan cuando llega su día (como un cargo real)
   D.mov.forEach(x=>{ if(x.t==='Gasto'&&x.msi>1) mensualidades(x).forEach(c=>{ if((!x.msiAnt||c.f.slice(0,7)>=ini)&&(c._cuota===1||c.f<=hoy)) v.push(c) }); else if(!x.msiAnt) v.push(x) });
-  v.sort((a,b)=>a.f.localeCompare(b.f)); MR={ref:D.mov,n:D.mov.length,v}; return v }
+  v.sort((a,b)=>a.f.localeCompare(b.f)); MR={ref:D.mov,n:D.mov.length,hoy,v}; return v }
 /* planes a meses activos o terminados, con su avance al mes m */
 function planesMSI(m){ m=m||(D.hoy||hoyLocal()).slice(0,7);
   return D.mov.filter(x=>x.t==='Gasto'&&x.msi>1).map(x=>{ const c=mensualidades(x), ini=x.f.slice(0,7), fin=c[c.length-1].f.slice(0,7);
@@ -1604,7 +1605,7 @@ function rTarjetas(el){
     const ant=movsR().filter(x=>x.o===t&&x.t==='Gasto'&&x.f>corteAnt&&x.f<=e.corteF).reduce((a,x)=>a+x.m,0);
     return {t,tot,html:`<div class="card"><h2 style="display:flex;justify-content:space-between"><span>${esc(t)}</span><span class="badge ${e.diasCorte<=3?'amber':''}" style="${e.diasCorte>3?'background:var(--acc-soft);color:var(--acc)':''}">corte ${e.diasCorte===0?'hoy':cuando(e.diasCorte)}</span></h2>
       <div class="hero" style="margin-bottom:6px"><div class="stat"><small>Llevas en este periodo</small><b class="num ${tot>0?'gas':''}">${fmt(tot)}</b><div class="delta muted">${g.length} ${g.length===1?'compra':'compras'} desde el ${fCorta(addDays(e.corteF,1))}${g.some(x=>x._cuota)?' · incluye '+fmt0(g.filter(x=>x._cuota).reduce((a,x)=>a+x.m,0))+' de mensualidades':''}</div></div>
-      <div class="stat"><small>Periodo anterior completo</small><b class="num">${fmt(ant)}</b><div class="delta muted">Deuda actual ${fmt(Math.abs(Math.min(0,sal[t]||0)))}</div></div></div>
+      <div class="stat"><small>Periodo anterior completo</small><b class="num">${fmt(ant)}</b><div class="delta muted">${e.periodo>0.005?'Pago del periodo '+fmt(e.periodo)+(e.aPagar>0.005?(e.pagadoMonto>0.005?' · faltan '+fmt(e.aPagar):' · límite '+fCorta(e.pagoF)):' · pagado'):'Sin pago este periodo'}<br>Deuda actual ${fmt(Math.abs(Math.min(0,sal[t]||0)))}</div></div></div>
       ${utilBar(t)}<div style="height:8px"></div>
       ${items.length?barras(items,items[0][1],k=>color(k)):'<div class="small muted">Sin compras en este periodo.</div>'}</div>`}});
   bloques.sort((a,b)=>b.tot-a.tot);
@@ -2107,9 +2108,9 @@ function pendientesArrastrados(d){
 }
 function avisoDe(L,i,at){ return {id:AV_BASE+i,title:L.length===1?'Bolsillo · 1 pendiente':'Bolsillo · '+L.length+' pendientes',
   body:L[0]+(L.length>1?' y '+(L.length-1)+' más':''),largeBody:L.map(x=>'• '+x).join('\n'),summaryText:'Toca para abrir Bolsillo',
-  ...(at?{schedule:{at,allowWhileIdle:true}}:{}),isExactNotification:true,isExactMandatory:false,smallIcon:'ic_stat_bolsillo',iconColor:'#7C3AED',extra:{ir:'inicio'}} }
+  ...(at?{schedule:{at,allowWhileIdle:true}}:{}),isExactNotification:true,isExactMandatory:false,smallIcon:'ic_stat_bolsillo',iconColor:'#13897F',extra:{ir:'inicio'}} }
 function avisoMes(r,i,at){ return {id:AV_BASE+i,title:r.titulo,body:r.L[0],largeBody:r.L.join('\n'),summaryText:'Toca para abrir Bolsillo',
-  schedule:{at,allowWhileIdle:true},isExactNotification:true,isExactMandatory:false,smallIcon:'ic_stat_bolsillo',iconColor:'#7C3AED',extra:{ir:'inicio'}} }
+  schedule:{at,allowWhileIdle:true},isExactNotification:true,isExactMandatory:false,smallIcon:'ic_stat_bolsillo',iconColor:'#13897F',extra:{ir:'inicio'}} }
 let AV_T=null, AV_PROX=undefined;
 const fAviso=d=>{ const h=hoyLocal(), f=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   return (f===h?'hoy':f===addDays(h,1)?'mañana':CAL_DIAS[d.getDay()]+' '+d.getDate()+' '+CAL_MESES[d.getMonth()].slice(0,3))+' a las '+horaTxt(d.getHours()) };
@@ -2447,7 +2448,7 @@ async function guardar(otro){
   const m={id:F.id||('n'+Date.now().toString(36)),f:F.f,t:F.t,c:F.t==='Transferencia'?'Transferencia':F.c,s:F.s||'',o:F.o,d:F.t==='Transferencia'?F.d:'',m:Math.round(imp*100)/100,n:(F.n||'').trim(),ts:F.ts||(nuevo?Date.now():0)};
   const conMsi=F.t==='Gasto'&&tipoMetodo(F.o)==='Crédito'&&(F.msi|0)>1; m.msi=conMsi?F.msi|0:0; m.msiAnt=conMsi&&!!F.msiAnt;
   // actualización optimista
-  const i=D.mov.findIndex(x=>x.id===m.id); if(i>=0) D.mov[i]=m; else D.mov.push(m);
+  const i=D.mov.findIndex(x=>x.id===m.id); if(i>=0) D.mov[i]=m; else D.mov.push(m); MR=null;
   const rec=F._rec?D.rec.find(x=>x.id===F._rec):null, sig=rec?avanzar(rec.prox,rec.frec,rec.dia):'';
   if(rec) rec.prox=sig;
   const mesG=m.msiAnt?(D.hoy||hoyLocal()).slice(0,7):m.f.slice(0,7);   // un plan anterior a Bolsillo no te lleva a un mes sin datos
@@ -2458,7 +2459,7 @@ async function guardar(otro){
   const payload={...m,id:nuevo?'':m.id};
   try{
     const id=rec?await api('registrarRecurrente',rec.id,payload,sig):await api('guardarMovimiento',payload);
-    const j=D.mov.findIndex(x=>x.id===m.id); if(j>=0) D.mov[j]={...m,id}; store.set(CACHE_KEY,D); render();
+    const j=D.mov.findIndex(x=>x.id===m.id); if(j>=0) D.mov[j]={...m,id}; MR=null; store.set(CACHE_KEY,D); render();
   }catch(e){
     if(esRed(e)){ const q=cola(); q.push(rec?{fn:'registrarRecurrente',args:[rec.id,payload,sig],tmp:m.id}:{fn:'guardarMovimiento',args:[{...payload,id:m.id&&!nuevo?m.id:''}],tmp:m.id}); store.set(QUEUE_KEY,q); const j=D.mov.findIndex(x=>x.id===m.id); if(j>=0) D.mov[j]._pend=true; render(); toast('Sin conexión: se guardará al reconectar') }
     else { toast('No se pudo guardar: '+(e.message||e)); await cargar(true) }
@@ -2657,7 +2658,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='98';
+const APP_VER='99';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
