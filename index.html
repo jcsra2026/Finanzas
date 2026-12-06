@@ -1613,8 +1613,10 @@ function rTarjetas(el){
     const u=utilizacion().find(x=>x.met===t);
     return {t,tot,html:`<div class="card"><h2 style="display:flex;justify-content:space-between"><span>${esc(t)}</span><span class="badge ${e.diasCorte<=3?'amber':''}" style="${e.diasCorte>3?'background:var(--acc-soft);color:var(--acc)':''}">corte ${e.diasCorte===0?'hoy':cuando(e.diasCorte)}</span></h2>
       ${fila('Por pagar','Corte '+fCorta(e.corteF)+' · límite '+fCorta(e.pagoF),fmt(e.periodo),estado,'',true)}
-      ${fila('Este periodo',fCorta(addDays(e.corteF,1))+' – '+fCorta(e.proxCorte)+' · '+g.length+' compras',fmt(tot),'anterior '+fmt(ant),tot>0?'gas':'')}
-      ${fila('Deuda total',msiPend>0.005?'Incluye '+fmt0(msiPend)+' a meses':'Sin compras a meses',fmt(deuda),u?Math.round(u.pct)+' % del límite':'')}</div>`}});
+      ${(()=>{ const nC=g.filter(x=>!x._cuota).length, nM=g.length-nC;   // las mensualidades no son compras nuevas
+        const det=nC+(nC===1?' compra':' compras')+(nM?' + '+nM+(nM===1?' mensualidad':' mensualidades'):'');
+        return fila('Gastado este periodo',fCorta(addDays(e.corteF,1))+' – '+fCorta(e.proxCorte)+' · '+det,fmt(tot),'anterior '+fmt(ant)) })()}
+      ${fila('Deuda total',msiPend>0.005?'Incluye '+fmt(msiPend)+' a meses':'Sin compras a meses',fmt(deuda),u?Math.round(u.pct)+' % del límite':'')}</div>`}});
   bloques.sort((a,b)=>b.tot-a.tot);
   const sinCfg=bloques.filter(b=>b.sinCfg);
   el.innerHTML=msiCardHTML()+(bloques.filter(b=>!b.sinCfg).map(b=>b.html).join('')+(sinCfg.length?`<div class="card"><h2>Sin día de corte</h2>${sinCfg.map(b=>`<div class="set-item"><div class="mid">${esc(b.t)}</div><button class="tiny-btn" data-cfg="${esc(b.t)}">Configurar</button></div>`).join('')}</div>`:'')||'<div class="empty">No tienes tarjetas de crédito.</div>');
@@ -2665,7 +2667,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='101';
+const APP_VER='102';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
