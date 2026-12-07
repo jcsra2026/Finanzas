@@ -428,6 +428,12 @@ details.cat-block .subs{padding:0 0 10px 48px}
 .rep-sub{font-size:calc(12px*var(--fs));font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:14px 0 2px}.rep-sub small{display:block;text-transform:none;letter-spacing:0;font-weight:500}
 .mes-res .mes-l{padding:7px 0;border-top:1px solid var(--line);font-size:calc(14px*var(--fs))}.mes-res .mes-l:first-of-type{border-top:0;padding-top:0;font-weight:700}
 </style>
+<script>/* modo claro / oscuro / seguir sistema: se activan o apagan las reglas de modo oscuro */
+window.__tema=function(t){try{var R=window.__temaR;if(!R){R=[];for(var i=0;i<document.styleSheets.length;i++){try{var rs=document.styleSheets[i].cssRules;for(var j=0;j<rs.length;j++){var r=rs[j];if(r.media&&/prefers-color-scheme:\s*dark/.test(r.media.mediaText))R.push(r)}}catch(e){}}window.__temaR=R}
+var q=t==='oscuro'?'all':t==='claro'?'not all':'(prefers-color-scheme: dark)';R.forEach(function(r){r.media.mediaText=q});
+document.documentElement.style.colorScheme=t==='oscuro'?'dark':t==='claro'?'light':'';
+var m=document.querySelectorAll('meta[name=theme-color]');if(m.length===2){m[0].media=t==='oscuro'?'not all':t==='claro'?'all':'(prefers-color-scheme: light)';m[1].media=t==='oscuro'?'all':t==='claro'?'not all':'(prefers-color-scheme: dark)'}}catch(e){}};
+try{window.__tema(JSON.parse(localStorage.getItem('misfinanzas_apariencia_v1')||'{}').tema||'sistema')}catch(e){}</script>
 </head>
 <body>
 <div class="sync" id="sync"></div>
@@ -608,11 +614,12 @@ document.addEventListener('click',()=>{ document.querySelectorAll('.dd.open').fo
 const AP_KEY='misfinanzas_apariencia_v1';
 const LETRAS={peq:['Pequeña',0.92],normal:['Predeterminada',1],grande:['Grande',1.12]};
 const DENS={normal:'Predeterminada',compacta:'Compacta'};
+const TEMAS={sistema:'Seguir sistema',claro:'Claro',oscuro:'Oscuro'};
 const ACENTOS={morado:['Morado','#6D28D9','#A78BFA'],pavo:['Pavo real','#2B6CA8','#5B9BD5'],turquesa:['Turquesa','#0F766E','#22B0A0'],naranja:['Naranja','#C2410C','#FB9A4B'],rosa:['Rosa','#BE185D','#F472B6']};
-let AP=Object.assign({letra:'normal',dens:'normal',acc:'morado'},store.get(AP_KEY)||{});
+let AP=Object.assign({tema:'sistema',letra:'normal',dens:'normal',acc:'morado'},store.get(AP_KEY)||{});
 if(AP.acc==='azul'){ AP.acc='pavo'; store.set(AP_KEY,AP) }   // el Azul se reemplazó por Pavo real
 if(AP.acc==='salvia'){ AP.acc='morado'; store.set(AP_KEY,AP) }   // Salvia se quitó
-function aplicarApariencia(){ document.documentElement.style.setProperty('--fs',(LETRAS[AP.letra]||LETRAS.normal)[1]); document.body.classList.toggle('compacta',AP.dens==='compacta'); if(AP.acc&&AP.acc!=='morado') document.documentElement.setAttribute('data-acc',AP.acc); else document.documentElement.removeAttribute('data-acc') }
+function aplicarApariencia(){ window.__tema&&window.__tema(AP.tema||'sistema'); document.documentElement.style.setProperty('--fs',(LETRAS[AP.letra]||LETRAS.normal)[1]); document.body.classList.toggle('compacta',AP.dens==='compacta'); if(AP.acc&&AP.acc!=='morado') document.documentElement.setAttribute('data-acc',AP.acc); else document.documentElement.removeAttribute('data-acc') }
 aplicarApariencia();
 /* ============ conexión ============ */
 /* ============ API (Firebase / Firestore) ============ */
@@ -1799,7 +1806,8 @@ function rAjustes(){
     <button class="tiny-btn" data-ns="${esc(c.nombre)}">+ Nueva subcategoría</button></div></details>`}).join('');
   el.innerHTML=`
   <div class="card"><h2>Apariencia</h2><div class="small muted" style="margin:-4px 0 8px">Se guarda solo en este dispositivo.</div>
-    <div class="lbl" style="margin-top:4px">Tamaño de letra</div><div class="chips wrap">${Object.entries(LETRAS).map(([k,[l]])=>`<button class="chip ${AP.letra===k?'on':''}" data-ap-letra="${k}">${l}</button>`).join('')}</div>
+    <div class="lbl" style="margin-top:4px">Modo</div><div class="chips wrap">${Object.entries(TEMAS).map(([k,l])=>`<button class="chip ${(AP.tema||'sistema')===k?'on':''}" data-ap-tema="${k}">${l}</button>`).join('')}</div>
+    <div class="lbl">Tamaño de letra</div><div class="chips wrap">${Object.entries(LETRAS).map(([k,[l]])=>`<button class="chip ${AP.letra===k?'on':''}" data-ap-letra="${k}">${l}</button>`).join('')}</div>
     <div class="lbl">Densidad de filas</div><div class="chips wrap">${Object.entries(DENS).map(([k,l])=>`<button class="chip ${AP.dens===k?'on':''}" data-ap-dens="${k}">${l}</button>`).join('')}</div>
     <div class="lbl">Color de acento</div><div class="acentos">${Object.entries(ACENTOS).map(([k,[n,cl,cd]])=>`<button class="${(AP.acc||'morado')===k?'on':''}" data-ap-acc="${k}"><i style="--cl:${cl};--cd:${cd}"></i><span>${n}</span></button>`).join('')}</div>
   </div>
@@ -1861,7 +1869,7 @@ function rAjustes(){
   if(AV_OK()){ el.querySelector('#avSw').onchange=e=>cambiarAvisos(e.target.checked);
     bindDD(el,'avHora',v=>{ const A=AVISO(); A.h=+v; store.set(AV_KEY,A); AV_PROX=undefined; const y=scrollY; rAjustes(); window.scrollTo(0,y); programarAvisos(); toast('Resumen a las '+horaTxt(A.h)) });
     el.querySelector('#avProbar').onclick=probarAviso }
-  el.querySelectorAll('[data-ap-letra],[data-ap-dens],[data-ap-acc]').forEach(b=>b.onclick=()=>{ if(b.dataset.apLetra) AP.letra=b.dataset.apLetra; if(b.dataset.apDens) AP.dens=b.dataset.apDens; if(b.dataset.apAcc) AP.acc=b.dataset.apAcc;
+  el.querySelectorAll('[data-ap-tema],[data-ap-letra],[data-ap-dens],[data-ap-acc]').forEach(b=>b.onclick=()=>{ if(b.dataset.apTema) AP.tema=b.dataset.apTema; if(b.dataset.apLetra) AP.letra=b.dataset.apLetra; if(b.dataset.apDens) AP.dens=b.dataset.apDens; if(b.dataset.apAcc) AP.acc=b.dataset.apAcc;
     store.set(AP_KEY,AP); aplicarApariencia(); const y=scrollY; rAjustes(); window.scrollTo(0,y) });
   const lay=layoutInicio(), y0=()=>scrollY;
   const aplicar=l=>{const y=y0();guardarLayout(l);rAjustes();window.scrollTo(0,y)};
@@ -2682,7 +2690,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='107';
+const APP_VER='108';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
