@@ -296,7 +296,10 @@ svg.chart{width:100%;height:auto;stroke:none;fill:none;display:block;margin:4px 
 .bud .bar-track{position:relative;height:10px;overflow:visible}
 .bud .bar-fill{position:absolute;left:0;top:0}
 .bar-track.ritmo{position:relative;overflow:visible}
-.bal3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.bal3 .stat{container-type:inline-size;min-width:0}.bal3 .stat b{display:block;white-space:nowrap;font-size:min(calc(18px*var(--fs)),14.5cqi);letter-spacing:-.01em}.bal3n.bal3w{white-space:normal}.bal3n{white-space:nowrap;font-size:min(calc(12px*var(--fs)),11cqi);margin-top:2px}
+.bal3 .delta,.bal3 .meta-ah{font-size:min(calc(12px*var(--fs)),calc(var(--col)*.11))}.bal3 .stat small{display:block}
+/* cifras alineadas en un renglón aunque una etiqueta ocupe 2 líneas */
+@supports (grid-template-rows:subgrid){.bal3{grid-template-rows:auto auto auto}.bal3>.stat{display:grid;grid-row:span 3;grid-template-rows:subgrid;align-content:start}.bal3>.stat>small{align-self:end}}
+.bal3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 8px;container-type:inline-size;--col:calc((100cqi - 16px)/3)}.bal3 .stat{min-width:0}.bal3 .stat b{display:block;white-space:nowrap;font-size:min(calc(18px*var(--fs)),calc(var(--col)*.145));letter-spacing:-.01em}.bal3n.bal3w{white-space:normal}.bal3n{white-space:nowrap;font-size:min(calc(12px*var(--fs)),calc(var(--col)*.11));margin-top:2px}
 :root{--tinta:color-mix(in srgb,var(--ink) 62%,var(--card))}
 .pace{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.35;border-radius:2px}
 .bud-sub{font-size:calc(12px*var(--fs));color:var(--muted);margin-top:4px}
@@ -1574,10 +1577,10 @@ function ritmoCardHTML(m){
   const llevo=cur[dia-1]||0, prevAl=gastoHastaDia(pm,dia), dif=prevAl?(llevo-prevAl)/prevAl*100:0;
   const P=esAct&&dia>=3?proyeccionMes(m,dia,llevo):null, proy=P&&P.v;
   return `<div class="card"><h2>Ritmo de gasto</h2>
-    <div class="hero" style="margin-bottom:8px">
+    <div class="bal3" style="margin-bottom:8px">
       <div class="stat"><small>Llevas al día ${dia}</small><b class="num gas">${fmt(llevo)}</b></div>
       <div class="stat"><small>${mesCorto(pm)} al día ${Math.min(dia,dp)}</small><b class="num">${fmt(prevAl)}</b>${prevAl?`<div class="delta ${dif>0?'gas':'ing'}">${dif>0?'▲':'▼'} ${Math.abs(dif).toFixed(0)}% ${dif>0?'más rápido':'más lento'}</div>`:''}</div>
-      ${proy?`<div class="stat big"><small>Proyección al cierre</small><b class="num" style="font-size:calc(22px*var(--fs))">${fmt(proy)}</b><div class="delta muted">${P.n?'Según tu ritmo de '+(P.n===1?'el último mes':'los últimos '+P.n+' meses'):'Si sigues gastando igual cada día'}</div></div>`:''}
+      ${proy?`<div class="stat"><small>Proyección al cierre</small><b class="num">${fmt(proy)}</b><div class="delta muted">${P.n?'Según tu ritmo de '+(P.n===1?'el último mes':'los últimos '+P.n+' meses'):'Si sigues gastando igual cada día'}</div></div>`:''}
     </div>
     ${svgLineas([{v:prom,color:'#F59E0B',punteada:true,ancho:1.8},{v:prev,color:'var(--tra)',ancho:2},{v:cur,color:'var(--gas)',punto:true,ancho:2.6}],n,{xlab:[[0,'1'],[9,'10'],[19,'20'],[n-1,String(n)]],marca:esAct?dia-1:null})}
     ${leyenda([['var(--gas)',mesNombre(m)],['var(--tra)',mesNombre(pm)],['#F59E0B','Promedio 3 meses']])}
@@ -1703,8 +1706,8 @@ function rPatrimonio(el){
       <div><b class="num">${cubreF(cubre)}</b><span class="small muted">de todo tu gasto · ${fmt0(gProm)}/mes</span></div>
       <div>${sinCls?`<button class="tiny-btn cubre-cls" id="goEse">Clasifica tus gastos esenciales</button><span class="small muted">${sinCls===1?'Falta 1 categoría':'Faltan '+sinCls+' categorías'}</span>`:eProm?`<b class="num">${cubreF(cubreE)}</b><span class="small muted">solo de lo esencial · ${fmt0(eProm)}/mes</span>`:'<b class="num">—</b><span class="small muted">sin gasto esencial</span>'}</div>
     </div><div class="small muted">Promedio ${mesesG.length===1?'del último mes':'de '+mesesG.length+' meses'}</div></div>`;
-  el.innerHTML=chipsLargo()+`<div class="card"><h2>Patrimonio neto hoy</h2><div class="hero">
-    <div class="stat big"><b class="num">${fmt(pat[pat.length-1]??ini)}</b><div class="delta ${cambio>=0?'ing':'gas'}">${cambio>=0?'▲':'▼'} ${fmt(Math.abs(cambio))} ${S.lp==='todo'?'desde '+mesNombre(meses[0]).toLowerCase():'en 12 meses'}</div></div>
+  el.innerHTML=chipsLargo()+`<div class="card"><h2>Patrimonio neto hoy</h2><div class="bal3">
+    <div class="stat"><small>Neto hoy</small><b class="num" style="font-weight:800">${fmt(pat[pat.length-1]??ini)}</b><div class="delta ${cambio>=0?'ing':'gas'}">${cambio>=0?'▲':'▼'} ${fmt(Math.abs(cambio))} ${S.lp==='todo'?'desde '+mesNombre(meses[0]).toLowerCase():'en 12 meses'}</div></div>
     <div class="stat"><small>Tasa de ahorro</small><b class="num ${tasa>=0?'ing':'gas'}">${tasa.toFixed(1)}%</b>${(()=>{const meta=Number(D.cfg.meta_ahorro)||0, nM=Math.max(1,meses.length), falta=meta*tot.I/100/nM-(tot.I-tot.G)/nM;
       return meta?`<button class="meta-ah" id="edMetaAh">${tasa>=meta?`<span class="ing">✓ Meta ${meta}% cumplida</span>`:`Meta ${meta}% · ahorra ${fmt0(falta)}/mes más`}</button>`:`<button class="meta-ah acc" id="edMetaAh">Definir meta</button>`})()}</div>
     <div class="stat"><small>Ahorro promedio</small><b class="num ${tot.I-tot.G>=0?'ing':'gas'}">${fmt0((tot.I-tot.G)/Math.max(1,meses.length))}/mes</b></div></div>
@@ -1782,8 +1785,8 @@ function rInversiones(el){
   // barras: por mes, trimestre o año
   const {u,g}=periodos(meses); const grp=g.map(x=>{const o={};plats.forEach(p=>o[p]=x.idx.reduce((a,i)=>a+por[i][p],0));return {...x,o,t:x.idx.reduce((a,i)=>a+totMes[i],0)}});
   const maxG=Math.max(1,...grp.map(x=>x.t));
-  el.innerHTML=chipsLargo()+metaHTML+`<div class="card"><h2>Tus inversiones te han generado</h2><div class="hero">
-    <div class="stat big"><b class="num ing">${fmt(total)}</b><div class="delta muted">${S.lp==='todo'?'desde '+mesNombre(meses[0]).toLowerCase():'en los últimos 12 meses'}</div></div>
+  el.innerHTML=chipsLargo()+metaHTML+`<div class="card"><h2>Tus inversiones te han generado</h2><div class="bal3">
+    <div class="stat"><small>Total</small><b class="num ing" style="font-weight:800">${fmt(total)}</b><div class="delta muted">${S.lp==='todo'?'desde '+mesNombre(meses[0]).toLowerCase():'en los últimos 12 meses'}</div></div>
     <div class="stat"><small>Último mes (${ult?mesCorto(ult):'—'})</small><b class="num ing">${fmt(ultTot)}</b></div>
     <div class="stat"><small>Al año, a este ritmo</small><b class="num ing">${fmt0(prom3*12)}</b></div></div></div>
   <div class="card"><h2>Rendimiento por ${u}</h2>
@@ -2711,7 +2714,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='119';
+const APP_VER='120';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
