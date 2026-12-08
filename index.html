@@ -296,7 +296,7 @@ svg.chart{width:100%;height:auto;stroke:none;fill:none;display:block;margin:4px 
 .bud .bar-track{position:relative;height:10px;overflow:visible}
 .bud .bar-fill{position:absolute;left:0;top:0}
 .bar-track.ritmo{position:relative;overflow:visible}
-.bal3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.bal3 .stat{container-type:inline-size;min-width:0}.bal3 .stat b{display:block;white-space:nowrap;font-size:min(calc(18px*var(--fs)),14.5cqi);letter-spacing:-.01em}.bal3n{white-space:nowrap;font-size:min(calc(12px*var(--fs)),11cqi);margin-top:2px}
+.bal3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.bal3 .stat{container-type:inline-size;min-width:0}.bal3 .stat b{display:block;white-space:nowrap;font-size:min(calc(18px*var(--fs)),14.5cqi);letter-spacing:-.01em}.bal3n.bal3w{white-space:normal}.bal3n{white-space:nowrap;font-size:min(calc(12px*var(--fs)),11cqi);margin-top:2px}
 :root{--tinta:color-mix(in srgb,var(--ink) 62%,var(--card))}
 .pace{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.35;border-radius:2px}
 .bud-sub{font-size:calc(12px*var(--fs));color:var(--muted);margin-top:4px}
@@ -1164,18 +1164,13 @@ function rInicio(){
   const mm=D.mov.filter(x=>enMes(x,S.mes)), mmR=movsR().filter(x=>enMes(x,S.mes)), ing=suma(mmR,'Ingreso'), gas=suma(mmR,'Gasto');
   const byC={}; mmR.filter(x=>x.t==='Gasto').forEach(x=>byC[x.c]=(byC[x.c]||0)+x.m);
   const T={
-    bal:()=>{ const b=ing-gas, cb=Math.abs(b)<0.005?'':b>0?'ing':'gas';
-      return `<div class="card"><h2>Balance del mes</h2><div class="bal3">
-      <div class="stat"><small>Ingresos</small><b class="num ing">${fmt(ing)}</b></div>
-      <div class="stat"><small>Gastos</small><b class="num gas">${fmt(gas)}</b></div>
-      <div class="stat"><small>Balance</small><b class="num ${cb}" style="font-weight:800">${fmt(b)}</b><div class="muted bal3n">ingresos − gastos</div></div>
-      </div></div>`},
+    bal:()=>`<div class="card">${balanceHTML('Balance del mes',ing,gas)}</div>`,
     pre:()=>presupuestoHTML(byC),
     pat:()=>{const sal=saldos();let disp=0,deuda=0;Object.entries(sal).forEach(([k,v])=>{if(tipoMetodo(k)==='Crédito')deuda+=v;else disp+=v});
-      return `<div class="card" id="goCuentas" style="cursor:pointer"><h2>Patrimonio</h2><div class="hero">
-      <div class="stat"><small>Disponible en cuentas</small><b class="num">${fmt(disp)}</b></div>
-      <div class="stat"><small>Deuda en tarjetas</small><b class="num gas">${fmt(Math.abs(deuda))}</b></div>
-      <div class="stat big"><small>Patrimonio neto</small><b class="num" style="font-size:calc(22px*var(--fs))">${fmt(disp+deuda)}</b></div></div></div>`},
+      return `<div class="card" id="goCuentas" style="cursor:pointer"><h2>Patrimonio</h2><div class="bal3">
+      <div class="stat"><small>Disponible</small><b class="num">${fmt(disp)}</b><div class="muted bal3n">en cuentas</div></div>
+      <div class="stat"><small>Deuda</small><b class="num gas">${fmt(Math.abs(deuda))}</b><div class="muted bal3n">en tarjetas</div></div>
+      <div class="stat"><small>Neto</small><b class="num" style="font-weight:800">${fmt(disp+deuda)}</b><div class="muted bal3n">disponible − deuda</div></div></div></div>`},
     gcat:()=>{const top=Object.entries(byC).sort((a,b)=>b[1]-a[1]).slice(0,6);
       return `<div class="card" data-tipo="Gasto"><h2>Gastos por categoría</h2>${top.length?barras(top,top[0][1],k=>color(k),true):vacioHTML('Aún no hay gastos este mes.','Gasto')}</div>`},
     icat:()=>{const o={};mmR.filter(x=>x.t==='Ingreso').forEach(x=>o[x.c]=(o[x.c]||0)+x.m);const top=Object.entries(o).sort((a,b)=>b[1]-a[1]);
@@ -1269,6 +1264,13 @@ function vacioHTML(txt,t){ return `<div style="display:flex;align-items:center;g
 // Presupuesto en Inicio: 3 categorías (las más urgentes: mayor % usado) y "Ver todo"; se recuerda en el dispositivo
 const PRE_VIS=3, PRE_KEY='bolsillo_pre_todo';
 function preTodo(){ try{return localStorage.getItem(PRE_KEY)==='1'}catch(e){return false} }
+// Balance (Inicio y Reportes → Resumen): una fila de 3 columnas iguales; nota opcional bajo Gastos (p. ej. promedio por mes)
+function balanceHTML(tit,ing,gas,notaGas){ const b=ing-gas, cb=Math.abs(b)<0.005?'':b>0?'ing':'gas';
+  return `<h2>${tit}</h2><div class="bal3">
+    <div class="stat"><small>Ingresos</small><b class="num ing">${fmt(ing)}</b></div>
+    <div class="stat"><small>Gastos</small><b class="num gas">${fmt(gas)}</b>${notaGas?`<div class="muted bal3n bal3w">${notaGas}</div>`:''}</div>
+    <div class="stat"><small>Balance</small><b class="num ${cb}" style="font-weight:800">${fmt(b)}</b><div class="muted bal3n">ingresos − gastos</div></div>
+  </div>` }
 function presupuestoHTML(byC){
   if(!D.pre.length) return `<div class="card" style="display:flex;align-items:center;gap:10px"><div class="mid small muted" style="flex:1">Aún no tienes presupuestos por categoría.</div><button class="tiny-btn" id="goPre">Definir</button></div>`;
   const hoy=D.hoy||hoyLocal(), esActual=S.mes===hoy.slice(0,7);
@@ -1402,11 +1404,7 @@ function rResumen(el){
   const pm={};f.filter(x=>x.t==='Gasto').forEach(x=>pm[x.o]=(pm[x.o]||0)+x.m);const pmL=Object.entries(pm).sort((a,b)=>b[1]-a[1]);
   el.innerHTML=`<div class="chips per">${[['mes','Mes'],['3m','3 meses'],['6m','6 meses'],['anio','Este año'],['todo','Todo']].map(([k,l])=>`<button class="chip ${S.rep===k?'on':''}" data-r="${k}">${l}</button>`).join('')}</div>
   ${S.rep==='mes'?monthBar():`<div class="small muted" style="padding:0 4px 8px">${mesNombre(desde)} – ${mesNombre(hasta)}</div>`}
-  <div class="card ancho"><h2>Balance del periodo</h2><div class="hero">
-    <div class="stat big"><b class="num ${Math.abs(ing-gas)<0.005?'':ing-gas>0?'ing':'gas'}">${fmt(ing-gas)}</b></div>
-    <div class="stat"><small>Ingresos</small><b class="num ing">${fmt(ing)}</b></div>
-    <div class="stat"><small>Gastos</small><b class="num gas">${fmt(gas)}</b>${nMeses>1?`<div class="delta muted">Promedio ${fmt0(gas/nMeses)}/mes</div>`:''}</div>
-  </div></div>
+  <div class="card ancho">${balanceHTML('Balance del periodo',ing,gas,nMeses>1?'Promedio '+fmt0(gas/nMeses)+'/mes':'')}</div>
   <div class="card"><h2>Ingresos vs gastos por ${unidad}</h2><div class="cols">${grp.map(({lbl,tit,i,g})=>`<div class="col" title="${tit}: +${fmt0(i)} / -${fmt0(g)}"><div class="pair"><i style="height:${i/maxM*100}%;background:var(--ing)"></i><i style="height:${g/maxM*100}%;background:var(--gas)"></i></div><span>${lbl}</span></div>`).join('')}</div>
   <div class="legend"><span><i style="background:var(--ing)"></i>Ingresos</span><span><i style="background:var(--gas)"></i>Gastos</span></div></div>
   <div class="card"><h2>Gastos por categoría</h2>${gc.length?barras(conSubs(gc,'Gasto'),gc[0][1],k=>color(k),true):'<div class="muted small">Sin gastos.</div>'}</div>
@@ -2703,7 +2701,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='111';
+const APP_VER='113';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
