@@ -571,7 +571,8 @@ function icoSugerido(nombre){const k=sinAcento(nombre);const r=ICO_SUG.find(([re
 function svgIco(n,px){return ICOS[n]?`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"${px?` style="width:${px}px;height:${px}px"`:''}>${ICOS[n]}</svg>`:''}
 function icoNombre(c){const o=(D.cat||[]).find(x=>x.nombre===c);return (o&&o.icono&&ICOS[o.icono])?o.icono:icoSugerido(c)}
 // fondo y color del ícono de una categoría (respeta "sin color" y el interruptor de Apariencia)
-function tinte(k){ if(k==='tinta') k='var(--tinta)'; if(k!=='var(--tra)'&&(AP.catCol===false||k==='var(--tinta)')) return 'background:color-mix(in srgb,var(--tinta) 14%,transparent);color:var(--tinta)'; return `background:${k}22;color:${k}` }
+function tinte(k){ if(k==='tinta') k='var(--tinta)'; if(AP.catCol===false||k==='var(--tinta)')   // con "Sin color" también la transferencia va en gris (v117)
+    return 'background:color-mix(in srgb,var(--tinta) 14%,transparent);color:var(--tinta)'; return `background:${k}22;color:${k}` }
 function icoCat(c){const n=icoNombre(c);return n?svgIco(n):esc(iniciales(c))}
 const COL_TIPO={'Débito':'#2563EB','Inversión':'#7C3AED','Efectivo':'#16A34A','Crédito':'#EA580C'};
 function colorMet(n){return COL_TIPO[tipoMetodo(n)]||COL_TIPO['Débito']}
@@ -596,7 +597,9 @@ function confirmar(msg, si, clase, opc={}){
   });
 }
 
-function syncing(on){$('#sync').classList.toggle('on',!!on)}
+// La rayita de "subiendo a la nube" solo aparece si tarda más de 1 s (los guardados rápidos ya no la hacen parpadear)
+let SYNC_T=null;
+function syncing(on){ clearTimeout(SYNC_T); if(on) SYNC_T=setTimeout(()=>$('#sync').classList.add('on'),1000); else $('#sync').classList.remove('on') }
 /* Desplegable propio: ddHTML dibuja el botón + la lista, bindDD conecta
    la elección con onPick. La lista es HTML de la app, no la del navegador. */
 function ddHTML(id, opciones, sel){
@@ -728,10 +731,17 @@ function fbAplicarServidor(){
   if(!FB_SRV) return;
   const claves=['mov','cat','sub','met','pre','rec','tar','cfg'];
   if(!claves.every(k=>FB_LISTO[k])) return; // espera a tener todas las colecciones
+  // firma del contenido: no importa el orden de los movimientos ni el de los campos (lo hecho aquí se agrega al final; la nube los manda por fecha)
+  const orden=(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((o,c)=>(o[c]=v[c],o),{}):v;
+  const porId=a=>[...(a||[])].sort((p,q)=>String(p.id)<String(q.id)?-1:String(p.id)>String(q.id)?1:0);
+  const firma=x=>{ try{ return JSON.stringify([porId(x.mov),porId(x.cat),porId(x.sub),porId(x.met),porId(x.pre),porId(x.rec),porId(x.tar),x.cfg],orden) }catch(e){ return Math.random()+'' } };
+  const antes=D&&D.mov&&D.mov.length?firma(D):'';
   D={mov:FB_SRV.mov.map(x=>({...x})),cat:[...FB_SRV.cat],sub:[...FB_SRV.sub],met:[...FB_SRV.met],pre:[...FB_SRV.pre],rec:[...FB_SRV.rec],tar:[...FB_SRV.tar],cfg:{...FB_SRV.cfg},hoy:hoyLocal()};
   normalizar();
   store.set(CACHE_KEY,{mov:FB_SRV.mov,cat:FB_SRV.cat,sub:FB_SRV.sub,met:FB_SRV.met,pre:FB_SRV.pre,rec:FB_SRV.rec,tar:FB_SRV.tar,cfg:FB_SRV.cfg,hoy:D.hoy});
   aplicarCola();
+  // si la nube solo confirma lo que ya se ve en pantalla (p. ej. un cambio hecho aquí en Ajustes), no se vuelve a dibujar: así no parpadea
+  if(antes&&firma(D)===antes) return;
   render();
   revisarPresupuestoMes();
 }
@@ -837,9 +847,9 @@ async function fbGuardarPresupuestos(lista){
   const snap=await getDocs(uc('presupuestos'));
   const batch=writeBatch(FB_DB);
   snap.docs.forEach(d=>batch.delete(d.ref));
-  lista.forEach(x=>{const ref=doc(uc('presupuestos'));batch.set(ref,{id:ref.id,categoria:x.cat,monto:Number(x.monto)||0})});
+  const nueva=lista.map(x=>{const ref=doc(uc('presupuestos'));batch.set(ref,{id:ref.id,categoria:x.cat,monto:Number(x.monto)||0});return {id:ref.id,cat:x.cat,monto:Number(x.monto)||0}});
   enNube(batch.commit());
-  return true;
+  return nueva;   // con los mismos id que tendrá la nube, para que su confirmación no vuelva a dibujar la pantalla
 }
 async function api(fn,...args){
   await FB_READY; // espera a saber si hay sesión
@@ -1096,7 +1106,7 @@ function itemHTML(x){
   const cls=x.t==='Gasto'?'gas':x.t==='Ingreso'?'ing':'tra';
   const sig=x.t==='Gasto'?'-':x.t==='Ingreso'?'+':'';
   const col=x.t==='Transferencia'?'var(--tra)':color(x.c);
-  const av=x.t==='Transferencia'?'<svg viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M7 10h14l-4-4M17 14H3l4 4"/></svg>':icoCat(x.c);
+  const av=x.t==='Transferencia'?'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10h14l-4-4M17 14H3l4 4"/></svg>':icoCat(x.c);
   return `<button class="item" data-id="${esc(x.id)}"><div class="av" style="${tinte(col)}">${av}</div><div class="mid"><div class="t1">${esc(nombre)}${x._pend?'<span class="pend">pendiente</span>':''}</div><div class="t2">${esc(det)}</div></div><div class="amt num ${cls}">${sig}${fmt(x.m)}</div></button>`;
 }
 function bindItems(root){root.querySelectorAll('.item[data-id]').forEach(b=>{b.onclick=()=>{if(b._sw){b._sw=false;return}const m=D.mov.find(x=>x.id===b.dataset.id);if(m)abrirForm(m)};deslizable(b)})}
@@ -1230,7 +1240,7 @@ async function marcarPreMes(){const m=mesActual();D.cfg.pre_mes=m;store.set(CACH
 function presupuestoPromedio(){return D.pre.map(x=>({cat:x.cat,monto:Math.round(promedioGasto(x.cat)/100)*100||x.monto}))}
 async function aplicarPresupuesto(lista,msg){
   syncing(true);
-  try{ await api('guardarPresupuestos',lista); D.pre=lista.map((x,i)=>({id:i+1,...x})); await marcarPreMes(); render(); if(msg) toast(msg) }
+  try{ const r_=await api('guardarPresupuestos',lista); D.pre=Array.isArray(r_)?r_:lista.map((x,i)=>({id:i+1,...x})); await marcarPreMes(); render(); if(msg) toast(msg) }
   catch(e){ toast('Error: '+(e.message||e)) }
   syncing(false);
 }
@@ -1999,7 +2009,7 @@ function formPresupuestos(){
     campos().forEach(finalizar);
     const lista=campos().map(i=>({cat:i.dataset.pc,monto:leerMonto(i)})).filter(x=>x.monto>0);
     $('#pSave').disabled=true; syncing(true);
-    try{await api('guardarPresupuestos',lista);D.pre=lista.map((x,i)=>({id:i+1,...x}));store.set(CACHE_KEY,D);if(!preDecidido())await marcarPreMes();cerrarModal('sheet2');render();toast('Presupuestos guardados')}
+    try{const r_=await api('guardarPresupuestos',lista);D.pre=Array.isArray(r_)?r_:lista.map((x,i)=>({id:i+1,...x}));store.set(CACHE_KEY,D);if(!preDecidido())await marcarPreMes();cerrarModal('sheet2');render();toast('Presupuestos guardados')}
     catch(e){toast('Error: '+(e.message||e));$('#pSave').disabled=false}
     syncing(false);
   };
@@ -2701,7 +2711,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='114';
+const APP_VER='118';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
