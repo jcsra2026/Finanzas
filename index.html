@@ -1621,17 +1621,18 @@ function msiCardHTML(){
   const tot=por.map(o=>Object.values(o).reduce((a,b)=>a+b,0)), maxT=Math.max(1,...tot);
   const PCm=['var(--acc)','#F59E0B','#22C55E','#3B82F6','#EC4899','#14B8A6'], ct=t=>PCm[tarj.indexOf(t)%PCm.length];
   const esteMes=tot[0], falta=act.reduce((a,p)=>a+p.falta,0), ing=ingresoPromedio(), pct=ing?esteMes/ing*100:null;
-  const fila=p=>`<button class="al-row msi-row" data-mov="${esc(p.x.id)}"><div class="av" style="${tinte(color(p.x.c))}">${icoCat(p.x.c)}</div><div class="mid"><div class="t1">${esc(p.nombre)}</div><div class="t2">${(()=>{ const sig=Math.min(p.k+1,p.x.msi), q=p.c[sig-1], ult=sig===p.x.msi;   // el pago que sigue (el que se va a hacer), no el último que se cargó
+  // plan sin pagos pendientes (ya se cargó el último): "✓ Terminado"; sigue en la lista el resto del mes y luego desaparece
+  const filaFin=p=>`<button class="al-row msi-row" data-mov="${esc(p.x.id)}"><div class="av" style="${tinte(color(p.x.c))}">${icoCat(p.x.c)}</div><div class="mid"><div class="t1">${esc(p.nombre)}</div><div class="t2">${esc(p.x.o)} · ${p.x.msi} de ${p.x.msi} · último cargo ${fCorta(p.c[p.x.msi-1].f)}</div></div><div class="right"><span class="badge" style="background:var(--ing-soft);color:var(--ing);margin:0">✓ Terminado</span></div></button>`;
+  const fila=p=>p.falta<=0.005?filaFin(p):`<button class="al-row msi-row" data-mov="${esc(p.x.id)}"><div class="av" style="${tinte(color(p.x.c))}">${icoCat(p.x.c)}</div><div class="mid"><div class="t1">${esc(p.nombre)}</div><div class="t2">${(()=>{ const sig=Math.min(p.k+1,p.x.msi), q=p.c[sig-1], ult=sig===p.x.msi;   // el pago que sigue (el que se va a hacer), no el último que se cargó
         return esc(p.x.o)+' · '+(ult?'último pago ('+sig+' de '+p.x.msi+')':'pago '+sig+' de '+p.x.msi)+(p.k<p.x.msi?' el '+fCorta(q.f):'')+(ult?'':' · termina '+mesCorto(p.fin).toLowerCase()+' '+p.fin.slice(0,4)) })()}</div></div><div class="right"><div class="num" style="font-weight:700">${fmt((p.c[Math.min(p.k,p.x.msi-1)]).m)}${p.k+1>=p.x.msi?'':'<small class="muted">/mes</small>'}</div><div class="small muted">faltan ${fmt(p.falta)}</div></div></button>`;
-  const terminados=P.filter(p=>!p.activo&&!p.futuro).length;
   return `<div class="card"><h2>Meses sin intereses</h2><div class="hero" style="margin-bottom:8px">
     <div class="stat"><small>Mensualidades este mes</small><b class="num">${fmt(esteMes)}</b>${pct!=null?`<div class="delta ${pct>=MSI_TOPE?'gas':'muted'}">${pct.toFixed(0)}% de tu ingreso${pct>=MSI_TOPE?' · alto':''}</div>`:''}</div>
-    <div class="stat"><small>Te falta pagar</small><b class="num">${fmt(falta)}</b><div class="delta muted">${act.length} ${act.length===1?'plan':'planes'}</div></div></div>
+    <div class="stat"><small>Te falta pagar</small><b class="num">${fmt(falta)}</b>${(()=>{const n=act.filter(p=>p.falta>0.005).length;return `<div class="delta muted">${n} ${n===1?'plan activo':'planes activos'}</div>`})()}</div></div>
     <div class="small muted" style="margin:6px 0 2px">Próximos 12 meses</div>
     <div class="cols" style="height:130px">${meses.map((m,i)=>`<div class="col" title="${mesNombre(m)}: ${fmt(tot[i])}"><span class="num" style="font-size:min(calc(10px*var(--fs)),2.6vw)">${tot[i]&&(i===0||fmtK(tot[i])!==fmtK(tot[i-1]))?fmtK(tot[i]):''}</span><div class="stack" style="height:${tot[i]/maxT*100}%">${tarj.map(t=>por[i][t]?`<i style="flex:${por[i][t]};background:${ct(t)}"></i>`:'').join('')}</div><span>${mesCorto(m)}</span></div>`).join('')}</div>
     ${tarj.length>1?leyenda(tarj.map(t=>[ct(t),t])):''}
     <div style="border-top:1px solid var(--line);margin-top:10px">${act.sort((a,b)=>a.fin.localeCompare(b.fin)).map(fila).join('')}</div>
-    ${terminados?`<div class="small muted" style="padding-top:8px">${terminados} ${terminados===1?'plan terminado':'planes terminados'}</div>`:''}</div>`;
+</div>`;
 }
 
 /* ---- Tarjetas: lo que llevas en el periodo actual ---- */
@@ -2721,7 +2722,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='121';
+const APP_VER='123';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
