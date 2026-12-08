@@ -977,8 +977,13 @@ function estadoTarjetas(){
     const msiFalta=D.mov.filter(x=>x.t==='Gasto'&&x.msi>1&&x.o===t.met&&x.f<=corte).reduce((a,x)=>a+mensualidades(x).filter(c=>c.f>corte).reduce((b,c)=>b+c.m,0),0);
     const periodo=Math.max(0,-deudaCorte-msiFalta);
     const aPagar=Math.max(0,Math.min(periodo-pagadoMonto,Math.max(0,-deuda)));
-    return {...t,corteF:corte,pagoF:pago,proxCorte:pc,dias:dias(hoy,pago),diasCorte:dias(hoy,pc),
-      pagado:aPagar<0.005,pagadoMonto,deuda,deudaCorte,msiFalta,periodo,aPagar};
+    // Lo que llevas para el próximo corte, a la fecha = deuda de hoy − mensualidades a meses que caen después de ese corte.
+    // Ya incluye las mensualidades que se cargan en ese corte y descuenta lo pagado de más sobre el corte anterior.
+    const msiDespues=D.mov.filter(x=>x.t==='Gasto'&&x.msi>1&&x.o===t.met&&x.f<=hoy).reduce((a,x)=>a+mensualidades(x).filter(c=>c.f>pc).reduce((b,c)=>b+c.m,0),0);
+    const enCurso=Math.max(0,-deuda-msiDespues);
+    const q=partes(pc); let pagoProx=fecha(q[0],q[1],t.pago); if(pagoProx<=pc) pagoProx=fecha(q[0],q[1]+1,t.pago);
+    return {...t,corteF:corte,pagoF:pago,proxCorte:pc,pagoProxF:pagoProx,dias:dias(hoy,pago),diasCorte:dias(hoy,pc),
+      pagado:aPagar<0.005,pagadoMonto,deuda,deudaCorte,msiFalta,periodo,aPagar,enCurso};
   });
 }
 /* utilización de tarjetas: deuda actual ÷ límite de crédito, contra el tope que elijas */
@@ -1649,7 +1654,9 @@ function rTarjetas(el){
     const fila=(t1,t2,v,v2,cls,first)=>`<div style="display:flex;align-items:center;gap:10px;padding:10px 0;${first?'':'border-top:1px solid var(--line)'}"><div style="flex:1;min-width:0"><div style="font-weight:600">${t1}</div><div class="small muted">${t2}</div></div><div style="text-align:right"><div class="num ${cls||''}" style="font-weight:700">${v}</div><div class="small muted">${v2}</div></div></div>`;
     const u=utilizacion().find(x=>x.met===t);
     return {t,tot,html:`<div class="card"><h2 style="display:flex;justify-content:space-between"><span>${esc(t)}</span><span class="badge ${e.diasCorte<=3?'amber':''}" style="${e.diasCorte>3?'background:var(--acc-soft);color:var(--acc)':''}">corte ${e.diasCorte===0?'hoy':cuando(e.diasCorte)}</span></h2>
-      ${fila('Por pagar','Corte '+fCorta(e.corteF)+' · límite '+fCorta(e.pagoF),fmt(e.periodo),estado,'',true)}
+      ${e.aPagar<=0.005   // corte anterior ya cubierto (o sin nada que pagar): lo que llevas para el próximo corte, a la fecha
+        ?fila('Por pagar','Corte '+fCorta(e.proxCorte)+' · límite '+fCorta(e.pagoProxF),fmt(e.enCurso),'<span class="badge" style="background:var(--acc-soft);color:var(--acc);margin:0">a la fecha</span>','',true)
+        :fila('Por pagar','Corte '+fCorta(e.corteF)+' · límite '+fCorta(e.pagoF),fmt(e.periodo),estado,'',true)}
       ${(()=>{ const nC=g.filter(x=>!x._cuota).length, nM=g.length-nC;   // las mensualidades no son compras nuevas
         const det=nC+(nC===1?' compra':' compras')+(nM?' + '+nM+(nM===1?' mensualidad':' mensualidades'):'');
         return fila('Gastado este periodo',fCorta(addDays(e.corteF,1))+' – '+fCorta(e.proxCorte)+' · '+det,fmt(tot),'anterior '+fmt(ant)) })()}
@@ -2714,7 +2721,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='120';
+const APP_VER='121';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
