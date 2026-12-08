@@ -1167,10 +1167,7 @@ function rInicio(){
     bal:()=>`<div class="card">${balanceHTML('Balance del mes',ing,gas)}</div>`,
     pre:()=>presupuestoHTML(byC),
     pat:()=>{const sal=saldos();let disp=0,deuda=0;Object.entries(sal).forEach(([k,v])=>{if(tipoMetodo(k)==='Crédito')deuda+=v;else disp+=v});
-      return `<div class="card" id="goCuentas" style="cursor:pointer"><h2>Patrimonio</h2><div class="bal3">
-      <div class="stat"><small>Disponible</small><b class="num">${fmt(disp)}</b><div class="muted bal3n">en cuentas</div></div>
-      <div class="stat"><small>Deuda</small><b class="num gas">${fmt(Math.abs(deuda))}</b><div class="muted bal3n">en tarjetas</div></div>
-      <div class="stat"><small>Neto</small><b class="num" style="font-weight:800">${fmt(disp+deuda)}</b><div class="muted bal3n">disponible − deuda</div></div></div></div>`},
+      return `<div class="card" id="goCuentas" style="cursor:pointer">${patrimonioHTML('Patrimonio',disp,deuda)}</div>`},
     gcat:()=>{const top=Object.entries(byC).sort((a,b)=>b[1]-a[1]).slice(0,6);
       return `<div class="card" data-tipo="Gasto"><h2>Gastos por categoría</h2>${top.length?barras(top,top[0][1],k=>color(k),true):vacioHTML('Aún no hay gastos este mes.','Gasto')}</div>`},
     icat:()=>{const o={};mmR.filter(x=>x.t==='Ingreso').forEach(x=>o[x.c]=(o[x.c]||0)+x.m);const top=Object.entries(o).sort((a,b)=>b[1]-a[1]);
@@ -1271,6 +1268,12 @@ function balanceHTML(tit,ing,gas,notaGas){ const b=ing-gas, cb=Math.abs(b)<0.005
     <div class="stat"><small>Gastos</small><b class="num gas">${fmt(gas)}</b>${notaGas?`<div class="muted bal3n bal3w">${notaGas}</div>`:''}</div>
     <div class="stat"><small>Balance</small><b class="num ${cb}" style="font-weight:800">${fmt(b)}</b><div class="muted bal3n">ingresos − gastos</div></div>
   </div>` }
+// Patrimonio (Inicio y Cuentas): Disponible · Deuda · Neto en una fila, igual que Balance
+function patrimonioHTML(tit,disp,deuda){
+  return `<h2>${tit}</h2><div class="bal3">
+    <div class="stat"><small>Disponible</small><b class="num">${fmt(disp)}</b><div class="muted bal3n">en cuentas</div></div>
+    <div class="stat"><small>Deuda</small><b class="num gas">${fmt(Math.abs(deuda))}</b><div class="muted bal3n">en tarjetas</div></div>
+    <div class="stat"><small>Neto</small><b class="num" style="font-weight:800">${fmt(disp+deuda)}</b><div class="muted bal3n">disponible − deuda</div></div></div>` }
 function presupuestoHTML(byC){
   if(!D.pre.length) return `<div class="card" style="display:flex;align-items:center;gap:10px"><div class="mid small muted" style="flex:1">Aún no tienes presupuestos por categoría.</div><button class="tiny-btn" id="goPre">Definir</button></div>`;
   const hoy=D.hoy||hoyLocal(), esActual=S.mes===hoy.slice(0,7);
@@ -1360,10 +1363,7 @@ function rCuentas(){
   let disp=0,deuda=0; nombres.forEach(n=>{ if(tipoMetodo(n)==='Crédito') deuda+=sal[n]||0; else disp+=sal[n]||0 });
   const titulo={'Débito':'Cuentas corrientes','Inversión':'Ahorro e inversión','Efectivo':'Efectivo','Crédito':'Tarjetas de crédito'};
   const ET={}; estadoTarjetas().forEach(e=>ET[e.met]=e);
-  el.innerHTML=`<div class="card"><h2>Patrimonio neto</h2><div class="hero">
-    <div class="stat big"><b class="num">${fmt(disp+deuda)}</b></div>
-    <div class="stat"><small>Disponible</small><b class="num ing">${fmt(disp)}</b></div>
-    <div class="stat"><small>Deuda tarjetas</small><b class="num gas">${fmt(Math.abs(deuda))}</b></div></div></div>`+
+  el.innerHTML=`<div class="card">${patrimonioHTML('Patrimonio neto',disp,deuda)}</div>`+
   Object.entries(grupos).filter(([,a])=>a.length).map(([t,arr])=>{
     arr.sort((a,b)=>Math.abs(sal[b]||0)-Math.abs(sal[a]||0));
     const tot=arr.reduce((a,n)=>a+(sal[n]||0),0);
@@ -2701,7 +2701,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='113';
+const APP_VER='114';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
