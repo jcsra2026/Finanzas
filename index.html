@@ -330,7 +330,7 @@ svg.chart{width:100%;height:auto;stroke:none;fill:none;display:block;margin:4px 
 .tiny-btn{font-size:calc(13px*var(--fs));color:var(--acc);font-weight:600;padding:6px 8px;border-radius:8px}
 .tiny-btn:active{background:var(--acc-soft)}
 details.cat-block{border-bottom:1px solid var(--line)}
-details.aj>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;-webkit-tap-highlight-color:transparent}details.aj>summary::-webkit-details-marker{display:none}details.aj>summary h2{margin:0;flex:1}details.aj>summary .aj-res{color:var(--muted);font-size:calc(13px*var(--fs))}details.aj>summary svg{width:20px;height:20px;color:var(--muted);transition:transform .2s;flex:none}details.aj[open]>summary svg{transform:rotate(180deg)}details.aj.cerrando>summary svg{transform:none}details.aj>summary svg{transition:transform .28s ease}details.aj[open]>summary{margin-bottom:12px}details.aj[open]>summary~*{animation:ddin .18s ease-out}
+details.aj>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;-webkit-tap-highlight-color:transparent}details.aj>summary::-webkit-details-marker{display:none}details.aj>summary h2{margin:0;flex:1}details.aj>summary .aj-res{color:var(--muted);font-size:calc(13px*var(--fs))}details.aj>summary svg{width:20px;height:20px;color:var(--muted);transition:transform .2s;flex:none}details.aj[open]>summary svg{transform:rotate(180deg)}details.aj.cerrando>summary svg{transform:none}details.aj>summary svg{transition:transform .28s ease}details.aj[open]>summary{margin-bottom:12px}details.aj.abriendo[open]>summary~*{animation:ddin .18s ease-out}
 details.cat-block summary{list-style:none;display:flex;align-items:center;gap:10px;padding:11px 0;cursor:pointer}
 details.cat-block summary::-webkit-details-marker{display:none}
 details.cat-block .subs{padding:0 0 10px 48px}
@@ -1853,11 +1853,11 @@ function detallesSuaves(root){
       e.preventDefault(); if(d._anim) return;
       if(matchMedia('(prefers-reduced-motion: reduce)').matches){ d.open=!d.open; return }
       const ini=d.offsetHeight, abrir=!d.open;
-      if(abrir) d.open=true; else d.classList.add('cerrando');
+      if(abrir){ d.open=true; d.classList.add('abriendo') } else d.classList.add('cerrando');   // v131: el contenido se anima solo al abrir la sección, no cada vez que se redibuja Ajustes
       d.style.overflow='hidden';
       let fin; if(abrir){ fin=d.offsetHeight } else { d.open=false; fin=d.offsetHeight; d.open=true }
       d._anim=d.animate([{height:ini+'px'},{height:fin+'px'}],{duration:abrir?320:260,easing:'cubic-bezier(.2,.8,.2,1)'});
-      d._anim.onfinish=d._anim.oncancel=()=>{ if(!abrir) d.open=false; d.classList.remove('cerrando'); d.style.overflow=''; d._anim=null };
+      d._anim.onfinish=d._anim.oncancel=()=>{ if(!abrir) d.open=false; d.classList.remove('cerrando','abriendo'); d.style.overflow=''; d._anim=null };
     });
   });
 }
@@ -1933,7 +1933,7 @@ function rAjustes(){
   el.querySelector('#edPre').onclick=formPresupuestos;
   el.querySelector('#candSw').onchange=e=>cambiarCandado(e.target.checked);
   if(AV_OK()){ el.querySelector('#avSw').onchange=e=>cambiarAvisos(e.target.checked);
-    bindDD(el,'avHora',v=>{ const A=AVISO(); A.h=+v; store.set(AV_KEY,A); AV_PROX=undefined; const y=scrollY; rAjustes(); window.scrollTo(0,y); programarAvisos(); toast('Resumen a las '+horaTxt(A.h)) });
+    bindDD(el,'avHora',v=>{ const A=AVISO(); A.h=+v; store.set(AV_KEY,A); const y=scrollY; rAjustes(); window.scrollTo(0,y); programarAvisos(); toast('Resumen a las '+horaTxt(A.h)) });
     el.querySelector('#avProbar').onclick=probarAviso }
   el.querySelectorAll('[data-ap-tema],[data-ap-catcol],[data-ap-letra],[data-ap-dens],[data-ap-acc]').forEach(b=>b.onclick=()=>{ if(b.dataset.apTema) AP.tema=b.dataset.apTema; if(b.dataset.apCatcol) AP.catCol=b.dataset.apCatcol==='si'; if(b.dataset.apLetra) AP.letra=b.dataset.apLetra; if(b.dataset.apDens) AP.dens=b.dataset.apDens; if(b.dataset.apAcc) AP.acc=b.dataset.apAcc;
     store.set(AP_KEY,AP); aplicarApariencia(); const y=scrollY; rAjustes(); window.scrollTo(0,y) });
@@ -2760,7 +2760,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='130';
+const APP_VER='131';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
