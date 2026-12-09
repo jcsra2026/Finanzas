@@ -131,7 +131,7 @@ details.anio>summary{list-style:none;display:flex;align-items:center;gap:10px;pa
 .chip.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:700}
 .chip.add{border-style:dashed;color:var(--muted)}
 .search{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:0 12px;box-shadow:var(--shadow);margin-bottom:10px}
-.busca-todo{display:flex;align-items:center;justify-content:center;height:48px;margin-bottom:12px;border-radius:16px;background:var(--acc-soft);color:var(--acc);font-weight:600;font-size:calc(14px*var(--fs))}
+.busca-todo{display:flex;align-items:center;justify-content:center;text-align:center;min-height:52px;padding:4px 12px;margin-bottom:12px;border-radius:16px;background:var(--card);box-shadow:var(--shadow);color:var(--ink);font-weight:700;font-size:calc(16px*var(--fs))}   /* v132: igual que la barra del mes (neutra); el acento solo en lo importante */
 .field.kpf{cursor:pointer;line-height:44px;white-space:nowrap;overflow:hidden}.field.kpf:empty::before{content:attr(data-ph);color:var(--muted)}.field.kpf.foco{border-color:var(--acc);box-shadow:0 0 0 .5px var(--acc)}
 .field.pc{cursor:pointer;text-align:right;line-height:44px;white-space:nowrap;overflow:hidden;border-width:1.5px}.field.pc:empty::before{content:attr(data-ph);color:var(--muted)}.field.pc.foco{border-color:var(--acc)}
 .amount .imp{cursor:pointer;border-bottom:2px solid transparent;min-width:3ch;text-align:center}.amount .imp:empty::before{content:attr(data-ph);color:var(--muted);opacity:.75}.amount .imp.foco{border-bottom-color:var(--acc)}
@@ -262,7 +262,7 @@ textarea.field{height:70px;padding:10px 12px;resize:none}
 .voz-banner{display:flex;gap:8px;align-items:flex-start;background:var(--acc-soft);color:var(--acc);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:calc(14px*var(--fs))}
 .voz-banner svg{width:18px;height:18px;flex:none;margin-top:1px}
 body.compacta .card{padding:12px 14px;margin-bottom:9px}
-body.compacta .month{margin-bottom:9px}
+body.compacta .month,body.compacta .busca-todo{margin-bottom:9px}
 body.compacta .hero{gap:6px}
 body.compacta .item{padding:8px 12px}
 body.compacta .acc-row{padding:8px 0}
@@ -1355,7 +1355,7 @@ function abrirMenuPer(btn){
   const veil=document.createElement('div'); veil.className='rep-veil'; veil.id='repVeil'; veil.style.top='0'; veil.onclick=()=>cerrarMenuRep();
   const m=document.createElement('div'); m.className='rep-menu per-menu'; m.id='repMenu'; m.style.top=(r.bottom+6)+'px'; m.style.left='auto'; m.style.right=Math.max(16,innerWidth-r.right)+'px';
   const act=perActual();
-  m.innerHTML=PER_OPC.map(([k,l])=>`<button class="${act===k?'on':''}" data-pk="${k}"><span>${l}${k==='mes'?`<small>${mesNombre(S.mes)}</small>`:''}</span></button>`).join('');
+  m.innerHTML=PER_OPC.map(([k,l])=>`<button class="${act===k?'on':''}" data-pk="${k}"><span>${l}</span></button>`).join('');
   m.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{ const k=b.dataset.pk; cerrarMenuRep();
     if(k==='rango'&&!S.desde){ const h=D.hoy||hoyLocal(); S.desde=h.slice(0,8)+'01'; S.hasta=h }
     if(k===S.per&&k!=='rango') return; S.per=k; trasPintar(rMovs) });
@@ -1455,7 +1455,7 @@ function rResumen(el){
   const conSubs=(lista,t)=>lista.map(([c,v])=>{let extra='';if(S.repOpen[t+c]){const o={};f.filter(x=>x.t===t&&x.c===c).forEach(x=>o[x.s||'(sin subcategoría)']=(o[x.s||'(sin subcategoría)']||0)+x.m);const s=Object.entries(o).sort((a,b)=>b[1]-a[1]);extra=`<div class="sub-rows">${barras(s,s[0][1],color(c))}</div>`}return [c,v,extra]});
   const pm={};f.filter(x=>x.t==='Gasto').forEach(x=>pm[x.o]=(pm[x.o]||0)+x.m);const pmL=Object.entries(pm).sort((a,b)=>b[1]-a[1]);
   el.innerHTML=`<div class="chips per">${[['mes','Mes'],['3m','3 meses'],['6m','6 meses'],['anio','Este año'],['todo','Todo']].map(([k,l])=>`<button class="chip ${S.rep===k?'on':''}" data-r="${k}">${l}</button>`).join('')}</div>
-  ${S.rep==='mes'?monthBar():`<div class="small muted" style="padding:0 4px 8px">${mesNombre(desde)} – ${mesNombre(hasta)}</div>`}
+  ${S.rep==='mes'?monthBar():`<div class="busca-todo">${desde===hasta?mesNombre(desde):(desde.slice(0,4)===hasta.slice(0,4)?mesNombre(desde).replace(/ \d{4}$/,''):mesNombre(desde))+' – '+mesNombre(hasta)}</div>`}
   <div class="card ancho">${balanceHTML('Balance del periodo',ing,gas,nMeses>1?'Promedio '+fmt0(gas/nMeses)+'/mes':'')}</div>
   <div class="card"><h2>Ingresos vs gastos por ${unidad}</h2><div class="cols">${grp.map(({lbl,tit,i,g})=>`<div class="col" title="${tit}: +${fmt0(i)} / -${fmt0(g)}"><div class="pair"><i style="height:${i/maxM*100}%;background:var(--ing)"></i><i style="height:${g/maxM*100}%;background:var(--gas)"></i></div><span>${lbl}</span></div>`).join('')}</div>
   <div class="legend"><span><i style="background:var(--ing)"></i>Ingresos</span><span><i style="background:var(--gas)"></i>Gastos</span></div></div>
@@ -2760,7 +2760,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='131';
+const APP_VER='132';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
