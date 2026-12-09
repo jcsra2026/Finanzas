@@ -203,7 +203,7 @@ nav.bottom .fab svg{width:28px;height:28px;stroke-width:2.4}
 .dd-btn .dd-val{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dd-btn svg{width:18px;height:18px;color:var(--muted);flex:none;transition:transform .2s}
 .dd.open .dd-btn svg{transform:rotate(180deg)}
-:root{--sel-n:color-mix(in srgb,var(--ink) 8%,transparent)}
+:root{--sel-n:color-mix(in srgb,var(--acc) 16%,transparent)}   /* v126: elegido/presionado en menús = acento suave; la letra no cambia */
 .dd-panel{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--sup);border:1px solid var(--sup-line);border-radius:12px;box-shadow:var(--pop-shadow);z-index:80;display:none;max-height:260px;overflow-y:auto}
 .dd.open .dd-panel{display:block;animation:ddin .16s ease-out}
 .dd.open .dd-btn{border-color:var(--acc)}
@@ -288,7 +288,7 @@ body.compacta details.cat-block summary{padding:7px 0}
 svg.chart{width:100%;height:auto;stroke:none;fill:none;display:block;margin:4px 0}
 .col .stack{display:flex;flex-direction:column-reverse;width:60%;max-width:26px;border-radius:5px 5px 2px 2px;overflow:hidden;min-height:2px}
 .col .stack i{display:block;min-height:1px}
-.tsel{display:inline-flex;align-items:center;gap:6px;font:inherit;color:inherit;padding:2px 0}.tsel svg{color:var(--acc);margin-top:2px;transition:transform .28s ease}.tsel.open svg{transform:rotate(180deg)}.rep-veil{position:fixed;inset:0;z-index:85;background:rgba(10,8,20,.45)}.rep-menu{position:fixed;left:16px;width:min(62%,260px);background:var(--sup);border:1px solid var(--sup-line);border-radius:16px;box-shadow:var(--pop-shadow);padding:6px;z-index:86}.rep-menu button{display:block;width:100%;text-align:left;padding:13px 14px;border-radius:12px;font-size:calc(15px*var(--fs))}.rep-menu button{display:flex;align-items:center;justify-content:space-between;gap:10px}.rep-menu button.on{background:var(--sel-n)}.rep-menu button.on small{color:var(--muted)}.chips.per{flex-wrap:wrap;gap:6px;overflow:visible}.chips.per .chip{padding:8px 11px}.rep-anim{animation:vista .2s ease-out}@media (prefers-reduced-motion: reduce){.rep-anim,.rep-menu{animation:none}}
+.tsel{display:inline-flex;align-items:center;gap:6px;font:inherit;color:inherit;padding:2px 0}.tsel svg{color:var(--acc);margin-top:2px;transition:transform .28s ease}.tsel.open svg{transform:rotate(180deg)}.rep-veil{position:fixed;inset:0;z-index:85;background:transparent}.rep-menu{position:fixed;left:16px;width:min(62%,260px);background:var(--sup);border:1px solid var(--sup-line);border-radius:16px;box-shadow:var(--pop-shadow);padding:6px;z-index:86}.rep-menu button{display:block;width:100%;text-align:left;padding:13px 14px;border-radius:12px;font-size:calc(15px*var(--fs))}.rep-menu button{display:flex;align-items:center;justify-content:space-between;gap:10px}.rep-menu button.on,.rep-menu button:active{background:var(--sel-n)}.rep-menu button.on small{color:var(--muted)}.chips.per{flex-wrap:wrap;gap:6px;overflow:visible}.chips.per .chip{padding:8px 11px}.rep-anim{animation:vista .2s ease-out}@media (prefers-reduced-motion: reduce){.rep-anim,.rep-menu{animation:none}}
 .bud{padding:8px 0;cursor:pointer}
 .bud-top{display:flex;justify-content:space-between;gap:10px;font-size:calc(14px*var(--fs));margin-bottom:5px}
 .bud .bar-track{position:relative;height:10px;overflow:visible}
@@ -1336,11 +1336,9 @@ function abrirMenuPer(btn){
   m.innerHTML=PER_OPC.map(([k,l])=>`<button class="${act===k?'on':''}" data-pk="${k}"><span>${l}${k==='mes'?`<small>${mesNombre(S.mes)}</small>`:''}</span></button>`).join('');
   m.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{ const k=b.dataset.pk; cerrarMenuRep();
     if(k==='rango'&&!S.desde){ const h=D.hoy||hoyLocal(); S.desde=h.slice(0,8)+'01'; S.hasta=h }
-    S.per=k; rMovs() });
+    if(k===S.per&&k!=='rango') return; S.per=k; trasPintar(rMovs) });
   history.pushState({v:S.view,d:nivel()+1,menu:1},''); document.body.append(veil,m); btn.classList.add('open'); MENU_T=performance.now();
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-    m.animate([{clipPath:'inset(0 0 100% 0 round 14px)'},{clipPath:'inset(0 0 0 0 round 14px)'}],{duration:320,easing:'cubic-bezier(.2,.8,.2,1)'});
-    veil.animate([{opacity:0},{opacity:1}],{duration:320,easing:'ease-out'}) }
+  menuEntra(m);
 }
 function rMovs(){
   const el=$('#v-movs');
@@ -1351,6 +1349,17 @@ function rMovs(){
   let f=D.mov.filter(pasa);
   f=ordenarRecientes(f);
   const grupos={}; f.forEach(x=>(grupos[x.f]=grupos[x.f]||[]).push(x));
+  // v126: la lista se dibuja por partes: primero lo que cabe en pantalla y el resto conforme bajas (con "Todo" son más de mil movimientos)
+  const G=Object.entries(grupos); let gi=0;
+  const diaHTML=([fe,arr])=>{ const neto=suma(arr,'Ingreso')-suma(arr,'Gasto');
+    return `<div class="day"><span>${diaTexto(fe)}</span><span class="num">${neto?fmt(neto):''}</span></div><div class="items">${arr.map(itemHTML).join('')}</div>` };
+  const lote=n=>{ let h='',c=0; while(gi<G.length&&c<n){ h+=diaHTML(G[gi]); c+=G[gi][1].length; gi++ } return h };
+  if(el._io){ el._io.disconnect(); el._io=null }
+  const cargarResto=el=>{ const sen=el.querySelector('#movMas'); if(!sen) return;
+    const io=new IntersectionObserver(es=>{ if(!es.some(e=>e.isIntersecting)) return;
+      const w=document.createElement('div'); w.className='lote'; w.innerHTML=lote(150); sen.before(w); bindItems(w);
+      io.unobserve(sen); if(gi<G.length) io.observe(sen); else { io.disconnect(); sen.remove(); el._io=null } },{rootMargin:'0px 0px 1500px 0px'});
+    io.observe(sen); el._io=io };
   // totales como en Inicio y Reportes: las compras a meses cuentan solo las mensualidades que caen en el periodo
   const fT=movsR().filter(pasa), ing=suma(fT,'Ingreso'),gas=suma(fT,'Gasto'), conMsi=fT.some(x=>x._cuota);
   const tags=[S.acc&&['acc','Cuenta: '+S.acc],S.cat&&['cat','Categoría: '+S.cat],S.sub&&['sub',S.sub]].filter(Boolean);
@@ -1361,10 +1370,8 @@ function rMovs(){
   <div class="chips">${['','Gasto','Ingreso','Transferencia'].map(t=>`<button class="chip ${S.tipo===t?'on':''}" data-t="${t}">${t||'Todos'}</button>`).join('')}</div>
   ${tags.map(([k,l])=>`<span class="filter-tag">${esc(l)} <button data-x="${k}" style="color:inherit">✕</button></span>`).join('')}
   <div class="small muted" style="padding:2px 4px">${f.length} movimientos · <span class="ing">+${fmt(ing)}</span> · <span class="gas">-${fmt(gas)}</span>${conMsi?' · con mensualidades a meses':''}</div>
-  ${Object.keys(grupos).length?Object.entries(grupos).map(([fe,arr])=>{
-    const d=new Date(fe+'T12:00:00'); const neto=suma(arr,'Ingreso')-suma(arr,'Gasto');
-    return `<div class="day"><span>${diaTexto(fe)}</span><span class="num">${neto?fmt(neto):''}</span></div><div class="items">${arr.map(itemHTML).join('')}</div>`}).join(''):'<div class="empty">No hay movimientos con estos filtros.</div>'}`;
-  bindMonth(el); bindItems(el);
+  ${G.length?lote(60)+(gi<G.length?'<div id="movMas" aria-hidden="true" style="height:1px"></div>':''):'<div class="empty">No hay movimientos con estos filtros.</div>'}`;
+  bindMonth(el); bindItems(el); cargarResto(el);
   const qi=el.querySelector('#q'), qx=el.querySelector('#qX');
   qx.onclick=()=>{clearTimeout(qi._t);S.q='';rMovs()};
   el.querySelector('#perBtn').onclick=e=>abrirMenuPer(e.currentTarget);
@@ -1521,18 +1528,18 @@ function abrirMenuRep(){
   const veil=document.createElement('div'); veil.className='rep-veil'; veil.id='repVeil'; veil.onclick=()=>cerrarMenuRep();
   const m=document.createElement('div'); m.className='rep-menu'; m.id='repMenu'; m.style.top=(r.bottom-2)+'px'; m.style.left=Math.max(16,r.left-12)+'px'; veil.style.top=r.bottom+'px';
   m.innerHTML=REP_TABS.map(([k,l])=>`<button class="${S.repTab===k?'on':''}" data-rt="${k}">${l}</button>`).join('');
-  m.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{ const k=b.dataset.rt; cerrarMenuRep(); if(k===S.repTab) return; S.repTab=k; S.repAnim=1; rReportes(); ponerTitulo(); window.scrollTo(0,0) });
+  m.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{ const k=b.dataset.rt; cerrarMenuRep(); if(k===S.repTab) return; S.repTab=k; S.repAnim=1; trasPintar(()=>{ rReportes(); ponerTitulo(); window.scrollTo(0,0) }) });
   history.pushState({v:S.view,d:nivel()+1,menu:1},''); document.body.append(veil,m); MENU_T=performance.now(); const sel=$('#repSel'); if(sel) sel.classList.add('open');
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-    m.animate([{clipPath:'inset(0 0 100% 0 round 14px)'},{clipPath:'inset(0 0 0 0 round 14px)'}],{duration:320,easing:'cubic-bezier(.2,.8,.2,1)'});
-    veil.animate([{opacity:0},{opacity:1}],{duration:320,easing:'ease-out'}) }
+  menuEntra(m);
 }
-function cerrarMenuRep(desdeAtras){ const abierto=!!$('#repMenu'); const suave=!matchMedia('(prefers-reduced-motion: reduce)').matches;
-  ['repMenu','repVeil'].forEach(id=>{const e=$('#'+id); if(!e) return; e.id=''; e.style.pointerEvents='none';
-    if(!suave){ e.remove(); return }
-    const a=id==='repMenu'?e.animate([{clipPath:'inset(0 0 0 0 round 14px)'},{clipPath:'inset(0 0 100% 0 round 14px)'}],{duration:260,easing:'cubic-bezier(.4,0,.6,1)',fill:'forwards'})
-                          :e.animate([{opacity:1},{opacity:0}],{duration:260,fill:'forwards'});
-    a.onfinish=()=>e.remove() }); const sel=$('#repSel'); if(sel) sel.classList.remove('open'); const pb=$('#perBtn'); if(pb) pb.classList.remove('open'); if(abierto&&!desdeAtras&&history.state&&history.state.menu) history.back() }
+function menuEntra(m){ if(!matchMedia('(prefers-reduced-motion: reduce)').matches) m.animate([{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],{duration:140,easing:'cubic-bezier(.2,.8,.2,1)'}) }
+// v126: el menú se cierra al instante (al elegir, al tocar fuera, al desplazar o con Atrás)
+function cerrarMenuRep(desdeAtras){ const abierto=!!$('#repMenu');
+  ['repMenu','repVeil'].forEach(id=>{const e=$('#'+id); if(e) e.remove()});
+  const sel=$('#repSel'); if(sel) sel.classList.remove('open'); const pb=$('#perBtn'); if(pb) pb.classList.remove('open');
+  if(abierto&&!desdeAtras&&history.state&&history.state.menu) history.back() }
+// lo que se elige en un menú se dibuja después de que el menú ya desapareció de la pantalla
+const trasPintar=f=>requestAnimationFrame(()=>setTimeout(f,0));
 function rReportes(){
   MR=null; const el=$('#v-reportes'); S.repTab=S.repTab||'resumen';
   el.innerHTML=`<div id="repBody"${S.repAnim?' class="rep-anim"':''}></div>`; S.repAnim=0;
@@ -2727,7 +2734,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='125';
+const APP_VER='126';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
