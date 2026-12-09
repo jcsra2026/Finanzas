@@ -3,7 +3,7 @@
      Usa Firebase Auth (inicio de sesión con Google) y Firestore del
      proyecto mis-finanzas-c3877; cada persona en usuarios/{uid}. -->
 <html lang="es">
-<script>try{var __a=JSON.parse(localStorage.getItem('misfinanzas_apariencia_v1')||'{}').acc;if(__a==='azul')__a='pavo';if(__a==='salvia')__a='';if(__a&&__a!=='morado')document.documentElement.setAttribute('data-acc',__a)}catch(e){}</script>
+<script>try{var __a=JSON.parse(localStorage.getItem('misfinanzas_apariencia_v1')||'{}').acc;if(__a==='azul')__a='pavo';if(__a==='salvia'||__a==='naranja'||__a==='rosa')__a='';if(__a&&__a!=='morado')document.documentElement.setAttribute('data-acc',__a)}catch(e){}</script>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
@@ -44,10 +44,8 @@ button{cursor:pointer;border:0;background:none}
 /* color de acento elegido en Ajustes → Apariencia */
 :root[data-acc=turquesa]{--acc-inv:#22B0A0;--acc:#0F766E;--acc-soft:#DDF4F1;--acc-ink:#FFFFFF;--pop-line:#A6DCD5}
 @media (prefers-color-scheme: dark){:root[data-acc=turquesa]{--acc-inv:#0F766E;--acc:#22B0A0;--acc-soft:#152D31;--acc-ink:#0A1A18;--pop-line:#1E6864}}
-:root[data-acc=naranja]{--acc-inv:#FB9A4B;--acc:#C2410C;--acc-soft:#FDEBDD;--acc-ink:#FFFFFF;--pop-line:#F3C5A5}
-@media (prefers-color-scheme: dark){:root[data-acc=naranja]{--acc-inv:#C2410C;--acc:#FB9A4B;--acc-soft:#3C2922;--acc-ink:#1E120A;--pop-line:#7B4A29}}
-:root[data-acc=rosa]{--acc-inv:#F472B6;--acc:#BE185D;--acc-soft:#FCE4EF;--acc-ink:#FFFFFF;--pop-line:#F0B5CF}
-@media (prefers-color-scheme: dark){:root[data-acc=rosa]{--acc-inv:#BE185D;--acc:#F472B6;--acc-soft:#3B2235;--acc-ink:#1F0E17;--pop-line:#783C60}}
+:root[data-acc=pizarra]{--acc-inv:#94A3B8;--acc:#475569;--acc-soft:#E6EAF0;--acc-ink:#FFFFFF;--pop-line:#BCC5D1}
+@media (prefers-color-scheme: dark){:root[data-acc=pizarra]{--acc-inv:#475569;--acc:#94A3B8;--acc-soft:#292A36;--acc-ink:#0F141C;--pop-line:#4A5363}}
 :root[data-acc=pavo]{--acc-inv:#5B9BD5;--acc:#2B6CA8;--acc-soft:#DDEBF7;--acc-ink:#FFFFFF;--pop-line:#9BC2E6}
 @media (prefers-color-scheme: dark){:root[data-acc=pavo]{--acc-inv:#2B6CA8;--acc:#5B9BD5;--acc-soft:#1F293B;--acc-ink:#0A1522;--pop-line:#365A80}}
 html,body{overscroll-behavior-y:contain}
@@ -162,7 +160,7 @@ nav.bottom button .ni::before{content:'';position:absolute;inset:0;border-radius
 nav.bottom button .ni svg{position:relative;z-index:1}
 nav.bottom button.on{color:var(--acc);font-weight:700;opacity:1}
 nav.bottom button.on .ni::before{transform:scaleX(1);opacity:1}
-nav.bottom button.on svg{stroke-width:2.4;animation:navpop .38s ease-out}
+nav.bottom button.on svg{stroke-width:2.4;animation:navpop .25s ease-out}
 nav.bottom button:active .ni{transform:scale(.92)}
 nav.bottom .fab{transition:transform .15s}
 nav.bottom .fab:active{transform:scale(.92)}
@@ -290,7 +288,7 @@ body.compacta details.cat-block summary{padding:7px 0}
 svg.chart{width:100%;height:auto;stroke:none;fill:none;display:block;margin:4px 0}
 .col .stack{display:flex;flex-direction:column-reverse;width:60%;max-width:26px;border-radius:5px 5px 2px 2px;overflow:hidden;min-height:2px}
 .col .stack i{display:block;min-height:1px}
-.tsel{display:inline-flex;align-items:center;gap:6px;font:inherit;color:inherit;padding:2px 0}.tsel svg{color:var(--acc);margin-top:2px;transition:transform .28s ease}.tsel.open svg{transform:rotate(180deg)}.rep-veil{position:fixed;inset:0;z-index:85;background:rgba(10,8,20,.45)}.rep-menu{position:fixed;left:16px;width:min(62%,260px);background:var(--sup);border:1px solid var(--sup-line);border-radius:16px;box-shadow:var(--pop-shadow);padding:6px;z-index:86}.rep-menu button{display:block;width:100%;text-align:left;padding:13px 14px;border-radius:12px;font-size:calc(15px*var(--fs))}.rep-menu button{display:flex;align-items:center;justify-content:space-between;gap:10px}.rep-menu button.on{background:color-mix(in srgb,var(--acc) 15%,transparent);color:var(--acc);font-weight:700}.rep-menu button.on::after{content:'';flex:none;width:18px;height:18px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat}.rep-menu button.on small{color:var(--muted)}.chips.per{flex-wrap:wrap;gap:6px;overflow:visible}.chips.per .chip{padding:8px 11px}.rep-anim{animation:vista .32s ease-out}@media (prefers-reduced-motion: reduce){.rep-anim,.rep-menu{animation:none}}
+.tsel{display:inline-flex;align-items:center;gap:6px;font:inherit;color:inherit;padding:2px 0}.tsel svg{color:var(--acc);margin-top:2px;transition:transform .28s ease}.tsel.open svg{transform:rotate(180deg)}.rep-veil{position:fixed;inset:0;z-index:85;background:rgba(10,8,20,.45)}.rep-menu{position:fixed;left:16px;width:min(62%,260px);background:var(--sup);border:1px solid var(--sup-line);border-radius:16px;box-shadow:var(--pop-shadow);padding:6px;z-index:86}.rep-menu button{display:block;width:100%;text-align:left;padding:13px 14px;border-radius:12px;font-size:calc(15px*var(--fs))}.rep-menu button{display:flex;align-items:center;justify-content:space-between;gap:10px}.rep-menu button.on{background:color-mix(in srgb,var(--acc) 15%,transparent);color:var(--acc);font-weight:700}.rep-menu button.on::after{content:'';flex:none;width:18px;height:18px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat}.rep-menu button.on small{color:var(--muted)}.chips.per{flex-wrap:wrap;gap:6px;overflow:visible}.chips.per .chip{padding:8px 11px}.rep-anim{animation:vista .2s ease-out}@media (prefers-reduced-motion: reduce){.rep-anim,.rep-menu{animation:none}}
 .bud{padding:8px 0;cursor:pointer}
 .bud-top{display:flex;justify-content:space-between;gap:10px;font-size:calc(14px*var(--fs));margin-bottom:5px}
 .bud .bar-track{position:relative;height:10px;overflow:visible}
@@ -628,10 +626,10 @@ const LETRAS={peq:['Pequeña',0.92],normal:['Predeterminada',1],grande:['Grande'
 const DENS={normal:'Predeterminada',compacta:'Compacta'};
 const TEMAS={sistema:'Seguir sistema',claro:'Claro',oscuro:'Oscuro'};
 const CATCOL={si:'A color',no:'Sin color'};
-const ACENTOS={morado:['Morado','#6D28D9','#A78BFA'],pavo:['Pavo real','#2B6CA8','#5B9BD5'],turquesa:['Turquesa','#0F766E','#22B0A0'],naranja:['Naranja','#C2410C','#FB9A4B'],rosa:['Rosa','#BE185D','#F472B6']};
+const ACENTOS={morado:['Morado','#6D28D9','#A78BFA'],pavo:['Pavo real','#2B6CA8','#5B9BD5'],turquesa:['Turquesa','#0F766E','#22B0A0'],pizarra:['Pizarra','#475569','#94A3B8']};
 let AP=Object.assign({tema:'sistema',letra:'normal',dens:'normal',acc:'morado'},store.get(AP_KEY)||{});
 if(AP.acc==='azul'){ AP.acc='pavo'; store.set(AP_KEY,AP) }   // el Azul se reemplazó por Pavo real
-if(AP.acc==='salvia'){ AP.acc='morado'; store.set(AP_KEY,AP) }   // Salvia se quitó
+if(['salvia','naranja','rosa'].includes(AP.acc)){ AP.acc='morado'; store.set(AP_KEY,AP) }   // Salvia (v84), Naranja y Rosa (v124) se quitaron
 function aplicarApariencia(){ window.__tema&&window.__tema(AP.tema||'sistema'); document.documentElement.style.setProperty('--fs',(LETRAS[AP.letra]||LETRAS.normal)[1]); document.body.classList.toggle('compacta',AP.dens==='compacta'); if(AP.acc&&AP.acc!=='morado') document.documentElement.setAttribute('data-acc',AP.acc); else document.documentElement.removeAttribute('data-acc') }
 aplicarApariencia();
 /* ============ conexión ============ */
@@ -2722,7 +2720,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='123';
+const APP_VER='124';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
