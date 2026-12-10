@@ -292,7 +292,7 @@ body.compacta details.cat-block summary{padding:7px 0}
 svg.chart{width:100%;height:auto;stroke:none;fill:none;display:block;margin:4px 0}
 .col .stack{display:flex;flex-direction:column-reverse;width:60%;max-width:26px;border-radius:5px 5px 2px 2px;overflow:hidden;min-height:2px}
 .col .stack i{display:block;min-height:1px}
-.tsel{display:inline-flex;align-items:center;gap:6px;font:inherit;color:inherit;padding:2px 0}.tsel svg{color:var(--acc);margin-top:2px;transition:transform .28s ease}.tsel.open svg{transform:rotate(180deg)}.rep-veil{position:fixed;inset:0;z-index:85;background:transparent}.rep-menu{position:fixed;left:16px;width:min(62%,260px);background:var(--sup);border:1px solid var(--sup-line);border-radius:16px;box-shadow:var(--pop-shadow);padding:6px;z-index:86}.rep-menu button{display:block;width:100%;text-align:left;padding:13px 14px;border-radius:12px;font-size:calc(15px*var(--fs))}.rep-menu button{display:flex;align-items:center;justify-content:space-between;gap:10px}.rep-menu button.on,.rep-menu button:active{background:var(--sel-n)}.rep-menu button.on small{color:var(--muted)}.chips.per{flex-wrap:wrap;gap:6px;overflow:visible}.chips.per .chip{padding:8px 11px}.rep-anim{animation:repEntra .2s ease-out}@keyframes repEntra{from{opacity:.4;transform:translateY(8px)}to{opacity:1;transform:none}}   /* v127: no parte de transparente → sin cuadro vacío */@media (prefers-reduced-motion: reduce){.rep-anim,.rep-menu{animation:none}}
+.tsel{display:inline-flex;align-items:center;gap:6px;font:inherit;color:inherit;padding:2px 0}.tsel svg{color:var(--acc);margin-top:2px;transition:transform .28s ease}.tsel.open svg{transform:rotate(180deg)}.rep-veil{position:fixed;inset:0;z-index:85;background:transparent}.rep-menu{position:fixed;left:16px;width:min(62%,260px);background:var(--sup);border:1px solid var(--sup-line);border-radius:16px;box-shadow:var(--pop-shadow);padding:6px;z-index:86}.rep-menu>button{display:block;width:100%;text-align:left;padding:13px 14px;border-radius:12px;font-size:calc(15px*var(--fs))}.rep-menu>button{display:flex;align-items:center;justify-content:space-between;gap:10px}.rep-menu>button.on,.rep-menu>button:active{background:var(--sel-n)}.rep-menu>button.on small{color:var(--muted)}.chips.per{flex-wrap:wrap;gap:6px;overflow:visible}.chips.per .chip{padding:8px 11px}.rep-anim{animation:repEntra .2s ease-out}@keyframes repEntra{from{opacity:.4;transform:translateY(8px)}to{opacity:1;transform:none}}   /* v127: no parte de transparente → sin cuadro vacío */@media (prefers-reduced-motion: reduce){.rep-anim,.rep-menu{animation:none}}
 .bud{padding:8px 0;cursor:pointer}
 .bud-top{display:flex;justify-content:space-between;gap:10px;font-size:calc(14px*var(--fs));margin-bottom:5px}
 .bud .bar-track{position:relative;height:10px;overflow:visible}
@@ -379,6 +379,9 @@ details.cat-block .subs{padding:0 0 10px 48px}
 .busca-fila{display:flex;gap:8px;align-items:stretch;margin-bottom:10px}.busca-fila .search{flex:1;min-width:0;margin-bottom:0}
 .per-btn{display:flex;align-items:center;gap:6px;flex:none;max-width:46%;padding:0 10px 0 12px;border-radius:12px;background:var(--card);box-shadow:var(--shadow);font-weight:600;font-size:calc(13px*var(--fs))}
 .per-btn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.per-btn svg{width:18px;height:18px;flex:none;color:var(--acc)}.per-btn .car{width:16px;height:16px;color:var(--muted);transition:transform .28s}.per-btn.open .car{transform:rotate(180deg)}
+.fil-btn{position:relative;padding:0 13px}.fil-btn svg{width:20px;height:20px;color:var(--muted)}
+.fil-btn.on{background:var(--acc-soft)}.fil-btn.on svg{color:var(--acc)}.fil-btn.on::after{content:'';position:absolute;top:7px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--acc)}
+.fil-menu{width:min(78%,300px);padding:4px 12px 14px}.fil-menu .lbl{margin:12px 4px 6px}
 .per-menu{width:min(70%,240px)}.per-menu button small{display:block;font-size:calc(12px*var(--fs));opacity:.7;font-weight:400;margin-top:1px}
 .rango{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.rango label{background:var(--card);box-shadow:var(--shadow);border-radius:12px;padding:6px 12px}.rango span{display:block;font-size:calc(11px*var(--fs));color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}.rango input{width:100%;border:0;background:none;padding:2px 0 0;font:inherit;color:inherit;height:30px;color-scheme:light dark}
 /* ---- calendario propio ---- */
@@ -1106,7 +1109,7 @@ window.addEventListener('popstate',e=>{
   if($('#confirmVeil').classList.contains('on')){ const c=$('#confirmVeil')._cerrar; if(c) c(false,true); if(!st.conf) return }   // v128: Atrás = Cancelar
   if(document.querySelector('.dd.open')){ cerrarDD(true); if(!st.dd) return }   // v128: Atrás cierra solo la lista
   if(CAL){ cerrarCal(true); if(!st.cal) return }
-  if($('#repMenu')){ cerrarMenuRep(true); if(!st.menu) return }
+  if($('#repMenu')&&!st.menu){ cerrarMenuRep(true); return }   // v134: si regresas al paso del menú (al cerrar una lista dentro del menú de filtros), el menú sigue abierto
   if(kpAbierto()){ cerrarKp(true); if(st.modal) return }
   if(st.modal!=='sheet2') ocultar('sheet2');
   if(st.modal!=='sheet'&&st.modal!=='sheet2') ocultar('sheet');
@@ -1114,8 +1117,13 @@ window.addEventListener('popstate',e=>{
   if(S.despues){ const f=S.despues; S.despues=null; f() }
 });
 history.replaceState({v:'inicio',d:0},'');
-document.querySelectorAll('nav.bottom button[data-v]').forEach(b=>b.onclick=()=>{ if(b.dataset.v==='movs'){S.acc='';S.cat='';S.sub='';S.tipo=''} ir(b.dataset.v,false,true) });
-$('#btnAjustes').onclick=()=>ir('ajustes');
+// v134: si hay una lista desplegable (o menú/calendario) abierta, se cierra devolviendo su paso del historial y después se cambia de página.
+// Antes se cambiaba de página encima del paso de la lista y quedaba un paso de más (Inicio regresaba a Reportes).
+function trasCerrarCapas(f){ const st=history.state||{};
+  if(st.sid===SID&&(st.dd||st.menu||st.cal)){ cerrarDD(true); if(CAL) cerrarCal(true,true); cerrarMenuRep(true); S.despues=f; history.back(); return }
+  f() }
+document.querySelectorAll('nav.bottom button[data-v]').forEach(b=>b.onclick=()=>trasCerrarCapas(()=>{ if(b.dataset.v==='movs'){S.acc='';S.cat='';S.sub='';S.tipo=''} ir(b.dataset.v,false,true) }));
+$('#btnAjustes').onclick=()=>trasCerrarCapas(()=>ir('ajustes'));
 $('#fab').onclick=()=>{abrirForm();S.form._fab=true};
 
 function monthBar(){
@@ -1191,14 +1199,14 @@ function barras(items,max,col,click,tot){   // tot: total del periodo → muestr
 }
 
 /* Tarjetas de Inicio que se pueden mostrar/ocultar y ordenar (Ajustes → Página de inicio) */
-const INICIO_TARJETAS=[['bal','Balance del mes'],['pre','Presupuesto del mes'],['pat','Disponible, deuda y patrimonio'],['gcat','Gastos por categoría'],['ult','Últimos movimientos'],['ritmo','Ritmo de gasto'],['icat','Ingresos por categoría']];
-const INICIO_DEFECTO=['bal','pre','pat','gcat','ult'];
-const INICIO_NUEVAS=['bal'];   // tarjetas agregadas después: aparecen encendidas una vez, aunque ya tengas tu orden guardado
+const INICIO_TARJETAS=[['pend','Por pagar y próximos'],['bal','Balance del mes'],['pre','Presupuesto del mes'],['pat','Disponible, deuda y patrimonio'],['gcat','Gastos por categoría'],['ult','Últimos movimientos'],['ritmo','Ritmo de gasto'],['icat','Ingresos por categoría']];
+const INICIO_DEFECTO=['pend','bal','pre','pat','gcat','ult'];
+const INICIO_NUEVAS=['bal','pend'];   // tarjetas agregadas después: aparecen encendidas una vez, aunque ya tengas tu orden guardado
 function layoutInicio(){
   let l=[]; try{ l=JSON.parse(D.cfg.inicio_layout||'[]') }catch(e){ l=[] }
   if(!Array.isArray(l)||!l.length) l=INICIO_TARJETAS.map(([id])=>({id,on:INICIO_DEFECTO.includes(id)}));
   const ids=INICIO_TARJETAS.map(x=>x[0]); l=l.filter(x=>ids.includes(x.id));
-  ids.forEach(id=>{ if(!l.some(x=>x.id===id)){ if(INICIO_NUEVAS.includes(id)) l.unshift({id,on:true}); else l.push({id,on:false}) } });
+  const nuevas=[]; ids.forEach(id=>{ if(!l.some(x=>x.id===id)){ if(INICIO_NUEVAS.includes(id)) nuevas.push({id,on:true}); else l.push({id,on:false}) } }); l=nuevas.concat(l);   // las nuevas, arriba y en su orden
   return l;
 }
 function guardarLayout(l){
@@ -1223,9 +1231,12 @@ function rInicio(){
     ult:()=>{const ult=ordenarRecientes(mm).slice(0,6);
       return `<div class="card" style="padding:0"><h2 style="padding:16px 16px 0">Últimos movimientos</h2><div class="items" style="box-shadow:none">${ult.map(itemHTML).join('')||'<div class="empty">Aún no hay movimientos este mes.<br>Toca + para agregar uno.</div>'}</div>
       ${mm.length>6?'<button class="tiny-btn" id="verTodos" style="margin:4px 8px 10px">Ver todos ('+mm.length+')</button>':''}</div>`},
-    ritmo:()=>ritmoCardHTML(S.mes)
+    ritmo:()=>ritmoCardHTML(S.mes),
+    pend:()=>alertasHTML()
   };
-  el.innerHTML=resumenMesHTML()+cierreHTML()+alertasHTML()+monthBar()+layoutInicio().filter(x=>x.on).map(x=>T[x.id]()).join('');
+  // v134: "Por pagar y próximos" se enciende/apaga en Página de inicio; si va primera, queda arriba del mes (no depende del mes elegido)
+  const lay=layoutInicio().filter(x=>x.on), arriba=lay.length&&lay[0].id==='pend'?lay.shift():null;
+  el.innerHTML=resumenMesHTML()+cierreHTML()+(arriba?alertasHTML():'')+monthBar()+lay.map(x=>T[x.id]()).join('');
   bindMonth(el); bindItems(el); bindAlertas(el); bindCierre(el);
   const gc=el.querySelector('#goCuentas'); if(gc) gc.onclick=()=>ir('cuentas');
   el.querySelectorAll('[data-tipo] .bar-row[data-k]').forEach(r=>r.onclick=()=>{S.cat=r.dataset.k;S.sub='';S.acc='';S.tipo=r.closest('[data-tipo]').dataset.tipo;ir('movs')});
@@ -1365,6 +1376,32 @@ function abrirMenuPer(btn){
   history.pushState({v:S.view,d:nivel()+1,menu:1},''); document.body.append(veil,m); btn.classList.add('open'); MENU_T=performance.now();
   menuEntra(m);
 }
+/* v134: menú de filtros de Movimientos (Cuenta, Categoría y Subcategoría). Lo elegido se aplica al momento; tocar fuera lo cierra. */
+function usoMov(campo){ const n={}; D.mov.forEach(x=>{ (campo==='o'?[x.o,x.d]:[x[campo]]).forEach(v=>{ if(v) n[v]=(n[v]||0)+1 }) }); return n }
+function abrirMenuFil(btn){
+  const r=btn.getBoundingClientRect();
+  const veil=document.createElement('div'); veil.className='rep-veil'; veil.id='repVeil'; veil.style.top='0';
+  const m=document.createElement('div'); m.className='rep-menu fil-menu'; m.id='repMenu'; m.style.top=(r.bottom+6)+'px'; m.style.left='auto'; m.style.right=Math.max(16,innerWidth-r.right)+'px';
+  // tocar fuera: si una lista del menú está abierta, se van los dos pasos (lista y menú)
+  veil.onclick=e=>{ e.stopPropagation(); const st=history.state||{}; if(document.querySelector('.fil-menu .dd.open')){ cerrarDD(true); cerrarMenuRep(true); history.go(st.dd?-2:-1) } else cerrarMenuRep() };
+  const pintar=()=>{
+    const uC=usoMov('o'), cuentas=[...new Set([...D.met.map(x=>x.nombre),...Object.keys(uC)])].filter(Boolean).sort((a,b)=>(uC[b]||0)-(uC[a]||0)||a.localeCompare(b));
+    const uK=usoMov('c'), tipos=S.tipo&&S.tipo!=='Transferencia'?[S.tipo]:['Gasto','Ingreso'];
+    const cats=[...new Set(D.cat.filter(c=>tipos.includes(c.tipo)).map(c=>c.nombre))].sort((a,b)=>(uK[b]||0)-(uK[a]||0)||a.localeCompare(b));
+    if(S.cat&&!cats.includes(S.cat)) cats.unshift(S.cat);
+    const subs=S.cat?[...new Set([...D.sub.filter(x=>x.cat===S.cat).map(x=>x.nombre),...D.mov.filter(x=>x.c===S.cat&&x.s).map(x=>x.s)])].sort((a,b)=>a.localeCompare(b)):[];
+    m.innerHTML=`<div class="lbl">Cuenta</div>${ddHTML('fAcc',[['','Todas las cuentas'],...cuentas.map(c=>[c,c])],S.acc||'')}
+      <div class="lbl">Categoría</div>${ddHTML('fCat',[['','Todas las categorías'],...cats.map(c=>[c,c])],S.cat||'')}
+      ${subs.length?`<div class="lbl">Subcategoría</div>${ddHTML('fSub',[['','Todas'],...subs.map(c=>[c,c])],S.sub||'')}`:''}`;
+    const aplicar=()=>{ MENU_T=performance.now(); trasPintar(()=>{ MENU_T=performance.now(); rMovs(); const b=$('#filBtn'); if(b) b.classList.add('open') }) };
+    bindDD(m,'fAcc',v=>{ S.acc=v; aplicar() });
+    bindDD(m,'fCat',v=>{ if(v!==S.cat){ S.cat=v; S.sub='' } pintar(); aplicar() });
+    bindDD(m,'fSub',v=>{ S.sub=v; aplicar() });
+  };
+  pintar();
+  history.pushState({v:S.view,d:nivel()+1,menu:1},''); document.body.append(veil,m); btn.classList.add('open'); MENU_T=performance.now();
+  menuEntra(m);
+}
 function rMovs(){
   const el=$('#v-movs');
   const q=S.q.trim().toLowerCase();
@@ -1390,7 +1427,7 @@ function rMovs(){
   const tags=[S.acc&&['acc','Cuenta: '+S.acc],S.cat&&['cat','Categoría: '+S.cat],S.sub&&['sub',S.sub]].filter(Boolean);
   const per=perActual();
   el.innerHTML=(per==='mes'?monthBar():`<div class="busca-todo">${perLeyenda()}</div>`)+`
-  <div class="busca-fila"><div class="search"><svg viewBox="0 0 24 24" style="color:var(--muted)"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><div class="ce" contenteditable="true" role="textbox" data-ce id="q" enterkeyhint="done" data-ph="Buscar nota, categoría, importe…">${esc(S.q)}</div><button class="q-x" id="qX" aria-label="Borrar búsqueda" style="display:${S.q.trim()?'grid':'none'}"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><button class="per-btn" id="perBtn" aria-label="Periodo de búsqueda"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg><span>${perEtiqueta()}</span><svg class="car" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>
+  <div class="busca-fila"><div class="search"><svg viewBox="0 0 24 24" style="color:var(--muted)"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><div class="ce" contenteditable="true" role="textbox" data-ce id="q" enterkeyhint="done" data-ph="Buscar…">${esc(S.q)}</div><button class="q-x" id="qX" aria-label="Borrar búsqueda" style="display:${S.q.trim()?'grid':'none'}"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><button class="per-btn" id="perBtn" aria-label="Periodo de búsqueda"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg><span>${perEtiqueta()}</span><svg class="car" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><button class="per-btn fil-btn ${S.acc||S.cat?'on':''}" id="filBtn" aria-label="Filtrar por cuenta o categoría"><svg viewBox="0 0 24 24"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/></svg></button></div>
   ${per==='rango'?`<div class="rango"><label><span>Desde</span><input type="date" id="rDesde" value="${S.desde}" max="${S.hasta}"></label><label><span>Hasta</span><input type="date" id="rHasta" value="${S.hasta}" min="${S.desde}"></label></div>`:''}
   <div class="chips">${['','Gasto','Ingreso','Transferencia'].map(t=>`<button class="chip ${S.tipo===t?'on':''}" data-t="${t}">${t||'Todos'}</button>`).join('')}</div>
   ${tags.map(([k,l])=>`<span class="filter-tag">${esc(l)} <button data-x="${k}" style="color:inherit">✕</button></span>`).join('')}
@@ -1400,6 +1437,7 @@ function rMovs(){
   const qi=el.querySelector('#q'), qx=el.querySelector('#qX');
   qx.onclick=()=>{clearTimeout(qi._t);S.q='';rMovs()};
   el.querySelector('#perBtn').onclick=e=>abrirMenuPer(e.currentTarget);
+  el.querySelector('#filBtn').onclick=e=>abrirMenuFil(e.currentTarget);
   const rD=el.querySelector('#rDesde'), rH=el.querySelector('#rHasta');
   if(rD){ const cambio=()=>{ let a=rD.value||S.desde, b=rH.value||S.hasta; if(a>b) [a,b]=[b,a]; S.desde=a; S.hasta=b; rMovs() }; rD.onchange=cambio; rH.onchange=cambio }
   qi.oninput=()=>{S.q=qi.value;qx.style.display=String(S.q).trim()?'grid':'none';clearTimeout(qi._t);qi._t=setTimeout(()=>{rMovs();const n=$('#q');n.focus();cursorAlFinal(n)},250)};
@@ -1561,7 +1599,7 @@ function menuEntra(m){ if(!matchMedia('(prefers-reduced-motion: reduce)').matche
 // v126: el menú se cierra al instante (al elegir, al tocar fuera, al desplazar o con Atrás)
 function cerrarMenuRep(desdeAtras){ const abierto=!!$('#repMenu');
   ['repMenu','repVeil'].forEach(id=>{const e=$('#'+id); if(e) e.remove()});
-  const sel=$('#repSel'); if(sel) sel.classList.remove('open'); const pb=$('#perBtn'); if(pb) pb.classList.remove('open');
+  const sel=$('#repSel'); if(sel) sel.classList.remove('open'); ['perBtn','filBtn'].forEach(id=>{ const b=$('#'+id); if(b) b.classList.remove('open') });
   if(abierto&&!desdeAtras&&history.state&&history.state.menu) history.back() }
 // lo que se elige en un menú se dibuja después de que el menú ya desapareció de la pantalla
 const trasPintar=f=>requestAnimationFrame(()=>setTimeout(f,0));
@@ -2225,6 +2263,7 @@ function pendientesDelDia(d){
   try{
     estadoTarjetas().forEach(e=>{
       if(!e.pagado&&e.dias>=0&&e.dias<=3) L.push('Pago '+e.met+(e.dias===0?' vence hoy':e.dias===1?' vence mañana':' vence en '+e.dias+' días')+' · '+fmt(e.aPagar));
+      if(!e.pagado&&e.dias<0) L.push('Pago '+e.met+(e.dias===-1?' venció ayer':' venció el '+fCorta(e.pagoF))+' · faltan '+fmt(e.aPagar));   // v134: sigue avisando hasta que registres el pago
       if(e.diasCorte===0) L.push('Hoy es el corte de '+e.met) });
     D.rec.forEach(r=>{ if(r.activo&&r.aviso!==false&&r.prox===d) L.push((r.t==='Ingreso'?'Registrar ':'Toca registrar ')+r.nombre+' · '+fmt(+r.m||0)) });
     if(partes(d)[2]===1){ const ant=mesAdd(d.slice(0,7),-1); planesMSI(d.slice(0,7)).filter(p=>p.fin===ant).forEach(p=>L.push('Terminaste de pagar '+p.nombre+': liberas '+fmt0(p.cuota)+' al mes')) }
@@ -2799,7 +2838,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='133';
+const APP_VER='134';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
