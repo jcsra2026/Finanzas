@@ -1068,7 +1068,6 @@ function nivel(){return (history.state&&history.state.d)||0}
 function ir(v,desdeAtras,pestana){
   clearTimeout(vigilarPestana._t);
   // pestana=true: se tocó una pestaña de abajo. Si no, es un "detalle" (tocaste algo dentro de una página) y "atrás" regresa a esa página.
-  if(v==='movs'&&v!==S.view&&!desdeAtras) S.per='';   // al entrar a Movimientos se empieza por el mes
   if(!desdeAtras&&v!==S.view&&S.view!=='setup'){
     S.scroll[S.view]=scrollY;
     if(pestana&&v==='inicio'){ if(nivel()>0){ S.animPestana=true; S.despues=null; history.go(-nivel()); vigilarPestana(v); return } }
@@ -1122,7 +1121,7 @@ history.replaceState({v:'inicio',d:0},'');
 function trasCerrarCapas(f){ const st=history.state||{};
   if(st.sid===SID&&(st.dd||st.menu||st.cal)){ cerrarDD(true); if(CAL) cerrarCal(true,true); cerrarMenuRep(true); S.despues=f; history.back(); return }
   f() }
-document.querySelectorAll('nav.bottom button[data-v]').forEach(b=>b.onclick=()=>trasCerrarCapas(()=>{ if(b.dataset.v==='movs'){S.acc='';S.cat='';S.sub='';S.tipo=''} ir(b.dataset.v,false,true) }));
+document.querySelectorAll('nav.bottom button[data-v]').forEach(b=>b.onclick=()=>trasCerrarCapas(()=>ir(b.dataset.v,false,true)));   // v135: Movimientos conserva filtros, periodo y búsqueda mientras la app siga abierta
 $('#btnAjustes').onclick=()=>trasCerrarCapas(()=>ir('ajustes'));
 $('#fab').onclick=()=>{abrirForm();S.form._fab=true};
 
@@ -1239,15 +1238,17 @@ function rInicio(){
   el.innerHTML=resumenMesHTML()+cierreHTML()+(arriba?alertasHTML():'')+monthBar()+lay.map(x=>T[x.id]()).join('');
   bindMonth(el); bindItems(el); bindAlertas(el); bindCierre(el);
   const gc=el.querySelector('#goCuentas'); if(gc) gc.onclick=()=>ir('cuentas');
-  el.querySelectorAll('[data-tipo] .bar-row[data-k]').forEach(r=>r.onclick=()=>{S.cat=r.dataset.k;S.sub='';S.acc='';S.tipo=r.closest('[data-tipo]').dataset.tipo;ir('movs')});
-  const vt=el.querySelector('#verTodos'); if(vt) vt.onclick=()=>{S.cat='';S.acc='';S.tipo='';ir('movs')};
-  el.querySelectorAll('.bud[data-k]').forEach(r=>r.onclick=()=>{S.cat=r.dataset.k;S.sub='';S.acc='';S.tipo='Gasto';ir('movs')});
+  el.querySelectorAll('[data-tipo] .bar-row[data-k]').forEach(r=>r.onclick=()=>irMovsCon({cat:r.dataset.k,tipo:r.closest('[data-tipo]').dataset.tipo}));
+  const vt=el.querySelector('#verTodos'); if(vt) vt.onclick=()=>irMovsCon({});
+  el.querySelectorAll('.bud[data-k]').forEach(r=>r.onclick=()=>irMovsCon({cat:r.dataset.k,tipo:'Gasto'}));
   const gp=el.querySelector('#goPre'); if(gp) gp.onclick=formPresupuestos;
   const pt=el.querySelector('#preTodo'); if(pt) pt.onclick=()=>{ try{localStorage.setItem(PRE_KEY,preTodo()?'0':'1')}catch(e){} rInicio() };
   el.querySelectorAll('[data-vacio]').forEach(b=>b.onclick=()=>{ abrirForm(); if(b.dataset.vacio!=='Gasto'){ S.form.t=b.dataset.vacio; S.form.o=''; dibujarForm(true) } });
   const mx=el.querySelector('#mesResX'); if(mx) mx.onclick=()=>{ store.set(MESV_KEY,mesAdd((D.hoy||hoyLocal()).slice(0,7),-1)); rInicio() };
 }
 
+// v135: llegar a Movimientos tocando algo en Inicio, Cuentas o Reportes reemplaza el filtro: periodo Mes, sin búsqueda y solo lo que tocaste
+function irMovsCon(f){ Object.assign(S,{acc:'',cat:'',sub:'',tipo:'',q:'',per:''},f); ir('movs') }
 /* tarjetas por pagar + recurrentes próximos */
 function alertasHTML(){
   const hoy=D.hoy||hoyLocal();
@@ -1463,7 +1464,7 @@ function rCuentas(){
     return `<div class="card"><h2 style="display:flex;justify-content:space-between"><span>${titulo[t]||t}</span><span class="num">${fmt(tot)}</span></h2>${arr.map(n=>{const v=sal[n]||0;const c=color(n);
       if(t==='Crédito') return `<button class="acc-row cc ${Math.abs(v)<0.005&&!utilizacion().some(u=>u.met===n)?'zero':''}" data-acc="${esc(n)}">${avMet(n)}<div class="mid"><div style="font-weight:600">${esc(n)}</div><div class="small muted">${fechaTarjeta(ET[n])}</div></div><div class="num" style="font-weight:700;${v<0?'color:var(--gas)':''}">${fmt(v)}</div>${utilBar(n)}</button>`;
       return `<button class="acc-row ${Math.abs(v)<0.005?'zero':''}" data-acc="${esc(n)}">${avMet(n)}<div class="mid"><div style="font-weight:600">${esc(n)}</div><div class="small muted">${ultimoMov(n)}</div></div><div class="num" style="font-weight:700;${v<0?'color:var(--gas)':''}">${fmt(v)}</div></button>`}).join('')}</div>`}).join('');
-  el.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{S.acc=b.dataset.acc;S.cat='';S.sub='';S.tipo='';ir('movs')});
+  el.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>irMovsCon({acc:b.dataset.acc}));
 }
 
 function rangoRep(){
@@ -1717,7 +1718,7 @@ function rRitmo(el){
       return `<div class="al-row ${x.a>0?'bud" data-k="'+esc(x.c)+'" style="cursor:pointer':'"'}"><div class="av" style="${tinte(color(x.c))}">${icoCat(x.c)}</div><div class="mid"><div class="t1">${esc(x.c)}</div><div class="t2">${x.a>0?fmt0(x.a)+' vs '+fmt0(x.p)+' promedio':'Sin gastos este mes · '+fmt0(x.p)+' promedio'}</div></div><div class="right"><div class="num ${up?'gas':'ing'}" style="font-weight:700">${up?'+':'-'}${fmt0(Math.abs(x.d))}</div>${x.pct==null?'<span class="badge amber">nuevo</span>':`<span class="badge ${up&&fuerte?'red':!up&&fuerte?'':'amber'}" style="${!up&&fuerte?'background:var(--ing-soft);color:var(--ing)':''}">${up?'+':''}${x.pct.toFixed(0)}%</span>`}</div></div>`}).join(''):'<div class="muted small">Sin datos.</div>'}
   </div>`;
   bindMonth(el);
-  el.querySelectorAll('.bud[data-k]').forEach(r=>r.onclick=()=>{S.cat=r.dataset.k;S.sub='';S.acc='';S.tipo='Gasto';ir('movs')});
+  el.querySelectorAll('.bud[data-k]').forEach(r=>r.onclick=()=>irMovsCon({cat:r.dataset.k,tipo:'Gasto'}));
 }
 
 /* ---- Meses sin intereses: lo que ya tienes comprometido ---- */
@@ -2633,7 +2634,7 @@ async function guardar(otro){
   if(rec) rec.prox=sig;
   const mesG=m.msiAnt?(D.hoy||hoyLocal()).slice(0,7):m.f.slice(0,7);   // un plan anterior a Bolsillo no te lleva a un mes sin datos
   if(otro){ S.form={id:'',f:F.f,t:F.t,c:'',s:'',o:F.o,d:'',m:'',n:'',_fab:F._fab}; dibujarForm(true); S.mes=mesG; render() }
-  else if(nuevo&&F._fab){ cerrarModal('sheet',()=>{ S.mes=mesG; S.q='';S.tipo='';S.acc='';S.cat='';S.sub=''; ir('movs',false,true); window.scrollTo(0,0) }) }
+  else if(nuevo&&F._fab){ cerrarModal('sheet',()=>{ S.mes=mesG; S.q='';S.tipo='';S.acc='';S.cat='';S.sub='';S.per=''; ir('movs',false,true); window.scrollTo(0,0) }) }
   else { cerrarForm(); S.mes=mesG; render() } toast(rec?'Registrado · siguiente '+fCorta(sig):nuevo?'Guardado':'Actualizado');
   syncing(true);
   const payload={...m,id:nuevo?'':m.id};
@@ -2838,7 +2839,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='134';
+const APP_VER='135';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
