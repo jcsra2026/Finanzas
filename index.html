@@ -2112,7 +2112,7 @@ function formCat(tipo,o){
   }
   if(tipo==='sub') campos+=`<div class="lbl">Categoría</div>${ddHTML('cCat',catsSub.map(n=>[n,n]),CV.cat)}`;
   if(tipo==='met') campos+=`<div class="lbl">Tipo</div>${ddHTML('cTipo',[['Débito','Cuenta corriente / débito'],['Inversión','Ahorro e inversión'],['Efectivo','Efectivo'],['Crédito','Tarjeta de crédito']],CV.tipo)}
-    <div class="lbl">Monto inicial</div><div class="field ce" contenteditable="true" role="textbox" data-ce id="cIni" inputmode="decimal" data-num="signed" enterkeyhint="done">${o.inicial??0}</div><div class="small muted" style="margin-top:6px">Tarjetas: la deuda inicial va en negativo</div>
+    <div class="lbl" id="cIniLbl">${CV.tipo==='Crédito'?'Deuda inicial':'Saldo inicial'}</div><div class="field ce" contenteditable="true" role="textbox" data-ce id="cIni" inputmode="decimal" data-num="signed" enterkeyhint="done">${CV.tipo==='Crédito'?Math.abs(Number(o.inicial)||0):(o.inicial??0)}</div>
     ${nuevo?'':`<div class="lbl" id="cRealLbl" style="margin-top:16px">${CV.tipo==='Crédito'?'Deuda real hoy':'Saldo real hoy'}</div><div class="field ce" contenteditable="true" role="textbox" data-ce id="cReal" inputmode="decimal" data-num="signed" enterkeyhint="done" data-ph="${fmt(CV.tipo==='Crédito'?Math.max(0,-(saldos()[o.nombre]||0)):(saldos()[o.nombre]||0))}"></div>
     <div class="small muted" id="cRealTxt" style="margin-top:6px"></div>`}
     <div id="tarBox" style="display:${o.tipo==='Crédito'?'block':'none'}">${(()=>{const t=D.tar.find(x=>x.met===o.nombre)||{};return `
@@ -2125,13 +2125,14 @@ function formCat(tipo,o){
   $('#form2Body').innerHTML=campos;
   if(tipo==='met'){ kpCampo($('#cIni'),'sheet2',{signo:true}); kpCampo($('#cLim'),'sheet2'); if($('#cReal')) kpCampo($('#cReal'),'sheet2',{signo:true}) }
   // v136: "Saldo real hoy": si no coincide con Bolsillo, la diferencia se registra hoy como "Sin registrar" (no toca el historial)
+  const iniVal=()=>{ const v=parseFloat(String($('#cIni').value).replace(/−/g,'-').replace(/[^0-9.-]/g,''))||0; return CV.tipo==='Crédito'?-Math.abs(v):v };   // v137
   const realTxt=()=>{const r=$('#cReal'),t=$('#cRealTxt'); if(!r||!t) return; const cred=CV.tipo==='Crédito', bol=saldos()[o.nombre]||0;
     $('#cRealLbl').textContent=cred?'Deuda real hoy':'Saldo real hoy';
     const v=String(r.value??'').trim(); if(!v){ t.textContent=(cred?'Deuda en Bolsillo: ':'Saldo en Bolsillo: ')+fmt(cred?Math.max(0,-bol):bol)+'. Si no coincide con '+(CV.tipo==='Efectivo'?'lo que traes':'el banco')+', escribe el real.'; return }
-    const dif=ajusteDif(o,parseFloat(String($('#cIni').value).replace(/[^0-9.-]/g,''))||0,v,cred);
+    const dif=ajusteDif(o,iniVal(),v,cred);
     t.textContent=Math.abs(dif)<0.005?'Coincide con Bolsillo: no se registra nada.':'Se registrará hoy '+(dif<0?'un gasto':'un ingreso')+' de '+fmt(Math.abs(dif))+' en «Sin registrar».'};
   if($('#cReal')){ $('#cReal').addEventListener('input',realTxt); $('#cIni').addEventListener('input',realTxt); realTxt() }
-  bindDD($('#form2Body'),'cTipo',v=>{CV.tipo=v;realTxt();const tb=$('#tarBox');if(tb)tb.style.display=v==='Crédito'?'block':'none';const eb=$('#eseBox');if(eb)eb.style.display=v==='Gasto'?'block':'none'});
+  bindDD($('#form2Body'),'cTipo',v=>{CV.tipo=v;const il=$('#cIniLbl');if(il)il.textContent=v==='Crédito'?'Deuda inicial':'Saldo inicial';realTxt();const tb=$('#tarBox');if(tb)tb.style.display=v==='Crédito'?'block':'none';const eb=$('#eseBox');if(eb)eb.style.display=v==='Gasto'?'block':'none'});
   CV.ese=o.ese; $('#form2Body').querySelectorAll('[data-cese]').forEach(b=>b.onclick=()=>{const v=+b.dataset.cese;CV.ese=CV.ese===v?null:v;$('#form2Body').querySelectorAll('[data-cese]').forEach(x=>x.classList.toggle('on',+x.dataset.cese===CV.ese))});
   bindDD($('#form2Body'),'cCat',v=>{CV.cat=v;});
   if(tipo==='cat'){
@@ -2151,7 +2152,7 @@ function formCat(tipo,o){
     const p={id:o.id,nombre:n,anterior:o.nombre};
     if(tipo==='cat'){ p.tipo=CV.tipo; p.color=CV.color; p.icono=CV.icono||''; if(CV.tipo==='Gasto'&&CV.ese!=null) p.ese=CV.ese }
     if(tipo==='sub') p.cat=CV.cat;
-    if(tipo==='met'){p.tipo=CV.tipo;p.inicial=parseFloat(String($('#cIni').value).replace(/[^0-9.-]/g,''))||0}
+    if(tipo==='met'){p.tipo=CV.tipo;p.inicial=iniVal()}
     $('#cSave').disabled=true; syncing(true);
     try{ await api('guardarCatalogo',tipo,p);
       if(tipo==='met'&&p.tipo==='Crédito'){const corte=parseInt($('#cCorte').value)||0,pago=parseInt($('#cPago').value)||0;
@@ -2926,7 +2927,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='136';
+const APP_VER='137';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
@@ -2995,6 +2996,7 @@ document.addEventListener('visibilitychange',()=>{
 if(CAND()) bloquear();
 /* ============ arranque ============ */
 (function init(){
+  try{ history.scrollRestoration='manual' }catch(e){} window.scrollTo(0,0);   // v137: al recargar (Actualizar, o Android reabre la app) se empieza hasta arriba
   const c=store.get(CACHE_KEY); if(c&&c.mov){D=c;normalizar();aplicarCola();render()}
   FB_READY.then(user=>{
     if(!user){ try{localStorage.removeItem(CAND_KEY)}catch(e){} BLOQ=false; $('#candado').classList.remove('on'); mostrarSetup(); return }
