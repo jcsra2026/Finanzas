@@ -1978,6 +1978,8 @@ function rAjustes(){
   <div class="card"><h2>Movimientos recurrentes</h2>${D.rec.length?[...D.rec].sort((a,b)=>String(a.prox).localeCompare(String(b.prox))).map(r=>`<div class="set-item"><div class="mid" style="${r.activo?'':'opacity:.5'}"><div style="font-weight:600">${esc(r.nombre)}</div><div class="small muted">${fmt(r.m)} · ${r.frec} · próximo ${r.prox?fCorta(r.prox):'—'}${r.activo?'':' · pausado'}</div></div><button class="tiny-btn" data-er="${esc(r.id)}">Editar</button></div>`).join(''):'<div class="small muted">Sin recurrentes</div>'}<button class="tiny-btn" id="nr" style="margin-top:8px">+ Nuevo recurrente</button></div>
   <div class="card"><h2>Datos</h2>
     <div class="set-item"><div class="mid">Exportar movimientos (CSV para Excel)</div><button class="tiny-btn" id="exp">Descargar</button></div>
+    <div class="set-item"><div class="mid">Respaldo completo<div class="small muted">Movimientos, cuentas, categorías, presupuestos, recurrentes y ajustes. Sirve para restaurar.</div></div><button class="tiny-btn" id="respBtn">Descargar</button></div>
+    <div class="set-item"><div class="mid">Restaurar respaldo<div class="small muted">Reemplaza tus datos por los de un respaldo.</div></div><button class="tiny-btn" id="restBtn">Elegir</button></div>
     <div class="set-item"><div class="mid">Movimientos pendientes de sincronizar</div><b>${cola().length}</b></div>
     <div class="set-item"><div class="mid small muted">${D.mov.length.toLocaleString('es-MX')} movimientos</div></div>
     <div class="set-item"><div class="mid">Tu cuenta<div class="small muted">${esc(FB_AUTH.currentUser?FB_AUTH.currentUser.email:'—')}</div></div><button class="tiny-btn" id="cfgEd">Cerrar sesión</button></div>
@@ -2007,6 +2009,7 @@ function rAjustes(){
   el.querySelectorAll('[data-ns]').forEach(b=>b.onclick=()=>formCat('sub',{cat:b.dataset.ns}));
   el.querySelector('#nm').onclick=()=>formCat('met',{tipo:'Débito',inicial:0});
   el.querySelector('#exp').onclick=exportar;
+  el.querySelector('#respBtn').onclick=descargarRespaldo; el.querySelector('#restBtn').onclick=restaurarRespaldo;
   el.querySelector('#cfgEd').onclick=async()=>{ if(!(await confirmar('¿Cerrar sesión en este dispositivo?','Cerrar sesión','pri'))) return; await fbSalir(); mostrarSetup(); };
   el.querySelector('#edPre').onclick=formPresupuestos;
   el.querySelector('#candSw').onchange=e=>cambiarCandado(e.target.checked);
@@ -2037,6 +2040,61 @@ async function exportar(){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='movimientos-'+(D.hoy||hoyLocal())+'.csv';document.body.appendChild(a);a.click();a.remove();
 }
 
+/* v136: respaldo completo (todo lo de Firebase, tal cual) y restaurar */
+const RESP_FORMATO=1;
+async function guardarArchivo(nombre,texto,mime,titulo){   // true si se guardó/compartió; false si se canceló
+  if(NATIVO&&CP.Filesystem&&CP.Share){ try{ const r=await CP.Filesystem.writeFile({path:nombre,data:texto,directory:'CACHE',encoding:'utf8'});
+      await CP.Share.share({title:titulo,url:r.uri,dialogTitle:'Guardar o compartir el archivo'}); return true }
+    catch(e){ if(/cancel/i.test(String(e&&e.message))) return false; throw e } }
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([texto],{type:mime}));a.download=nombre;document.body.appendChild(a);a.click();a.remove();return true }
+async function respaldoDatos(){
+  await FB_READY; if(!FB_AUTH.currentUser) throw new Error('Sesión no iniciada');
+  const snaps=await Promise.all(FB_TODAS.map(c=>getDocs(uc(c)))), cfg=await getDoc(ud('config','app')), col={};
+  FB_TODAS.forEach((c,i)=>{ col[c]={}; snaps[i].docs.forEach(d=>col[c][d.id]=d.data()) });
+  return {app:'Bolsillo',formato:RESP_FORMATO,version:APP_VER,fecha:new Date().toISOString(),cuenta:FB_AUTH.currentUser.email||'',config:cfg.exists()?cfg.data():{},colecciones:col} }
+const nResp=(r,c)=>Object.keys((r.colecciones||{})[c]||{}).length;
+async function descargarRespaldo(){
+  try{ syncing(true); const r=await respaldoDatos(); syncing(false);
+    if(await guardarArchivo('bolsillo-respaldo-'+(D.hoy||hoyLocal())+'.json',JSON.stringify(r),'application/json','Respaldo de Bolsillo'))
+      toast('Respaldo listo · '+nResp(r,'movimientos').toLocaleString('es-MX')+' movimientos') }
+  catch(e){ syncing(false); toast('No se pudo crear el respaldo: '+(e.message||e),5000) } }
+function validarRespaldo(r){
+  if(!r||r.app!=='Bolsillo'||!r.colecciones||typeof r.colecciones!=='object') return 'Ese archivo no es un respaldo de Bolsillo.';
+  if(r.formato>RESP_FORMATO) return 'Ese respaldo es de una versión más nueva de Bolsillo. Actualiza la app primero.';
+  for(const c of Object.keys(r.colecciones)){ if(!FB_TODAS.includes(c)) return 'El respaldo trae datos desconocidos ('+c+').';
+    for(const v of Object.values(r.colecciones[c]||{})) if(!v||typeof v!=='object') return 'El respaldo está dañado.' }
+  if(!nResp(r,'metodos')&&!nResp(r,'categorias')) return 'El respaldo está vacío: no trae cuentas ni categorías.';
+  return '' }
+const elegirArchivo=()=>new Promise(res=>{ const i=document.createElement('input'); i.type='file'; i.accept='.json,application/json'; i.onchange=()=>res(i.files&&i.files[0]||null); i.click() });
+async function restaurarRespaldo(){
+  const f=await elegirArchivo(); if(!f) return;
+  let r; try{ r=JSON.parse(await f.text()) }catch(e){ return toast('Ese archivo no es un respaldo de Bolsillo.',5000) }
+  const err=validarRespaldo(r); if(err) return toast(err,5000);
+  if(!navigator.onLine) return toast('Necesitas conexión a internet para restaurar.',5000);
+  if(cola().length) return toast('Hay cambios sin subir a la nube. Espera a tener conexión e inténtalo de nuevo.',5000);
+  const fe=r.fecha?new Date(r.fecha):null, fTxt=fe&&!isNaN(fe)?fe.getDate()+' '+CAL_MESES[fe.getMonth()].slice(0,3).toLowerCase()+' '+fe.getFullYear():'fecha desconocida';
+  const yo=FB_AUTH.currentUser&&FB_AUTH.currentUser.email, otra=r.cuenta&&yo&&r.cuenta!==yo;
+  const det=`Respaldo del ${fTxt} · ${nResp(r,'movimientos').toLocaleString('es-MX')} movimientos · ${nResp(r,'metodos')} cuentas · ${nResp(r,'categorias')} categorías`+
+    (otra?`\n\nEste respaldo es de otra cuenta (${r.cuenta}).`:'')+`\n\nEsto reemplaza todos tus datos actuales. Antes se guardará una copia de lo que tienes ahora.`;
+  if(!(await confirmar(det,'Restaurar','dan',{titulo:'¿Restaurar respaldo?'}))) return;
+  // copia de seguridad de lo actual: si no se guarda, no se restaura nada
+  try{ const ok=await guardarArchivo('bolsillo-antes-de-restaurar-'+(D.hoy||hoyLocal())+'.json',JSON.stringify(await respaldoDatos()),'application/json','Copia de tus datos antes de restaurar');
+    if(!ok) return toast('Restauración cancelada: no se guardó la copia de tus datos actuales.',5000) }
+  catch(e){ return toast('Restauración cancelada: no se pudo guardar la copia ('+(e.message||e)+').',5000) }
+  syncing(true); toast('Restaurando…',60000);
+  try{ await escribirRespaldo(r);
+    const d=await fbGetData(); Object.assign(D,d); normalizar(); MR=null; store.set(CACHE_KEY,D); render();
+    toast('Respaldo restaurado · '+nResp(r,'movimientos').toLocaleString('es-MX')+' movimientos',4000) }
+  catch(e){ toast('No se pudo restaurar: '+(e.message||e),6000) }
+  syncing(false) }
+async function escribirRespaldo(r){   // cada documento con su mismo id: restaurar dos veces el mismo archivo no duplica nada
+  const ops=[];
+  for(const c of FB_TODAS){ const nuevos=r.colecciones[c]||{}, snap=await getDocs(uc(c));
+    snap.docs.forEach(d=>{ if(!Object.prototype.hasOwnProperty.call(nuevos,d.id)) ops.push(b=>b.delete(d.ref)) });
+    Object.entries(nuevos).forEach(([id,data])=>ops.push(b=>b.set(ud(c,id),data))) }
+  ops.push(b=>b.set(ud('config','app'),r.config||{}));
+  for(let i=0;i<ops.length;i+=400){ const b=writeBatch(FB_DB); ops.slice(i,i+400).forEach(f=>f(b)); await b.commit() } }
+
 function formCat(tipo,o){
   o=o||{}; const nuevo=o.id===undefined||o.id===null||o.id==='';
   const CV={tipo:o.tipo||'Gasto',cat:o.cat||''};
@@ -2055,6 +2113,8 @@ function formCat(tipo,o){
   if(tipo==='sub') campos+=`<div class="lbl">Categoría</div>${ddHTML('cCat',catsSub.map(n=>[n,n]),CV.cat)}`;
   if(tipo==='met') campos+=`<div class="lbl">Tipo</div>${ddHTML('cTipo',[['Débito','Cuenta corriente / débito'],['Inversión','Ahorro e inversión'],['Efectivo','Efectivo'],['Crédito','Tarjeta de crédito']],CV.tipo)}
     <div class="lbl">Monto inicial</div><div class="field ce" contenteditable="true" role="textbox" data-ce id="cIni" inputmode="decimal" data-num="signed" enterkeyhint="done">${o.inicial??0}</div><div class="small muted" style="margin-top:6px">Tarjetas: la deuda inicial va en negativo</div>
+    ${nuevo?'':`<div class="lbl" id="cRealLbl" style="margin-top:16px">${CV.tipo==='Crédito'?'Deuda real hoy':'Saldo real hoy'}</div><div class="field ce" contenteditable="true" role="textbox" data-ce id="cReal" inputmode="decimal" data-num="signed" enterkeyhint="done" data-ph="${fmt(CV.tipo==='Crédito'?Math.max(0,-(saldos()[o.nombre]||0)):(saldos()[o.nombre]||0))}"></div>
+    <div class="small muted" id="cRealTxt" style="margin-top:6px"></div>`}
     <div id="tarBox" style="display:${o.tipo==='Crédito'?'block':'none'}">${(()=>{const t=D.tar.find(x=>x.met===o.nombre)||{};return `
       <div class="row2" style="gap:10px"><div style="flex:1"><div class="lbl">Día de corte</div><div class="field ce" contenteditable="true" role="textbox" data-ce id="cCorte" inputmode="numeric" data-num="numeric" enterkeyhint="done" data-ph="ej. 15">${t.corte||''}</div></div>
       <div style="flex:1"><div class="lbl">Día límite de pago</div><div class="field ce" contenteditable="true" role="textbox" data-ce id="cPago" inputmode="numeric" data-num="numeric" enterkeyhint="done" data-ph="ej. 5">${t.pago||''}</div></div></div>
@@ -2063,8 +2123,15 @@ function formCat(tipo,o){
       <div class="small muted" id="cTopeTxt" style="margin-top:6px"></div>`})()}</div>`;
   if(!nuevo&&usados) campos+=`<p class="small muted" style="margin-top:16px">En ${usados} movimientos (se actualizan si cambias el nombre)</p>`;
   $('#form2Body').innerHTML=campos;
-  if(tipo==='met'){ kpCampo($('#cIni'),'sheet2',{signo:true}); kpCampo($('#cLim'),'sheet2') }
-  bindDD($('#form2Body'),'cTipo',v=>{CV.tipo=v;const tb=$('#tarBox');if(tb)tb.style.display=v==='Crédito'?'block':'none';const eb=$('#eseBox');if(eb)eb.style.display=v==='Gasto'?'block':'none'});
+  if(tipo==='met'){ kpCampo($('#cIni'),'sheet2',{signo:true}); kpCampo($('#cLim'),'sheet2'); if($('#cReal')) kpCampo($('#cReal'),'sheet2',{signo:true}) }
+  // v136: "Saldo real hoy": si no coincide con Bolsillo, la diferencia se registra hoy como "Sin registrar" (no toca el historial)
+  const realTxt=()=>{const r=$('#cReal'),t=$('#cRealTxt'); if(!r||!t) return; const cred=CV.tipo==='Crédito', bol=saldos()[o.nombre]||0;
+    $('#cRealLbl').textContent=cred?'Deuda real hoy':'Saldo real hoy';
+    const v=String(r.value??'').trim(); if(!v){ t.textContent=(cred?'Deuda en Bolsillo: ':'Saldo en Bolsillo: ')+fmt(cred?Math.max(0,-bol):bol)+'. Si no coincide con '+(CV.tipo==='Efectivo'?'lo que traes':'el banco')+', escribe el real.'; return }
+    const dif=ajusteDif(o,parseFloat(String($('#cIni').value).replace(/[^0-9.-]/g,''))||0,v,cred);
+    t.textContent=Math.abs(dif)<0.005?'Coincide con Bolsillo: no se registra nada.':'Se registrará hoy '+(dif<0?'un gasto':'un ingreso')+' de '+fmt(Math.abs(dif))+' en «Sin registrar».'};
+  if($('#cReal')){ $('#cReal').addEventListener('input',realTxt); $('#cIni').addEventListener('input',realTxt); realTxt() }
+  bindDD($('#form2Body'),'cTipo',v=>{CV.tipo=v;realTxt();const tb=$('#tarBox');if(tb)tb.style.display=v==='Crédito'?'block':'none';const eb=$('#eseBox');if(eb)eb.style.display=v==='Gasto'?'block':'none'});
   CV.ese=o.ese; $('#form2Body').querySelectorAll('[data-cese]').forEach(b=>b.onclick=()=>{const v=+b.dataset.cese;CV.ese=CV.ese===v?null:v;$('#form2Body').querySelectorAll('[data-cese]').forEach(x=>x.classList.toggle('on',+x.dataset.cese===CV.ese))});
   bindDD($('#form2Body'),'cCat',v=>{CV.cat=v;});
   if(tipo==='cat'){
@@ -2093,7 +2160,9 @@ function formCat(tipo,o){
         const limite=parseFloat(String($('#cLim').value).replace(/[^0-9.]/g,''))||0, alerta=parseFloat($('#cAlerta').value)||0;
         if(alerta>100) throw new Error('El tope debe ser de 1 a 100%');
         if(corte||pago||limite||alerta||t) await api('guardarCatalogo','tar',{id:t?t.id:'',met:n,corte,pago,limite,alerta});}
-      cerrarModal('sheet2'); await cargar(true); toast('Guardado') }
+      let aj=0; const rv=$('#cReal')?String($('#cReal').value??'').trim():'';
+      if(tipo==='met'&&rv){ aj=ajusteDif(o,p.inicial,rv,p.tipo==='Crédito'); if(Math.abs(aj)>=0.005) await registrarAjuste(n,aj) }
+      cerrarModal('sheet2'); await cargar(true); toast(Math.abs(aj)>=0.005?'Guardado · ajuste de '+fmt(Math.abs(aj))+' en «Sin registrar»':'Guardado') }
     catch(e){ toast('No se pudo guardar: '+(e.message||e)); $('#cSave').disabled=false }
     syncing(false);
   };
@@ -2109,6 +2178,15 @@ function formCat(tipo,o){
   };
 }
 $('#sheet2Close').onclick=()=>cerrarModal('sheet2');
+// diferencia entre el saldo real y el de Bolsillo (con el monto inicial que quede guardado). Tarjetas: se escribe la deuda en positivo
+function ajusteDif(o,inicialNuevo,texto,cred){ const real=parseFloat(String(texto).replace(/−/g,'-').replace(/[^0-9.-]/g,''))||0;
+  const bol=(saldos()[o.nombre]||0)-(Number(o.inicial)||0)+(Number(inicialNuevo)||0);
+  return Math.round(((cred?-Math.abs(real):real)-bol)*100)/100 }
+async function registrarAjuste(cuenta,dif){
+  const tipo=dif<0?'Gasto':'Ingreso';
+  if(!D.cat.some(c=>c.nombre==='Sin registrar'&&c.tipo===tipo)){ await api('guardarCatalogo','cat',{nombre:'Sin registrar',tipo,color:'tinta',icono:'coins'}) }
+  await api('guardarMovimiento',{id:'',f:D.hoy||hoyLocal(),t:tipo,c:'Sin registrar',s:'',o:cuenta,d:'',m:Math.abs(dif),n:'Ajuste de saldo',ts:Date.now(),msi:0})
+}
 
 function formPresupuestos(){
   $('#sheet2Title').textContent='Presupuestos mensuales';
@@ -2267,10 +2345,19 @@ function pendientesDelDia(d){
       if(!e.pagado&&e.dias<0) L.push('Pago '+e.met+(e.dias===-1?' venció ayer':' venció el '+fCorta(e.pagoF))+' · faltan '+fmt(e.aPagar));   // v134: sigue avisando hasta que registres el pago
       if(e.diasCorte===0) L.push('Hoy es el corte de '+e.met) });
     D.rec.forEach(r=>{ if(r.activo&&r.aviso!==false&&r.prox===d) L.push((r.t==='Ingreso'?'Registrar ':'Toca registrar ')+r.nombre+' · '+fmt(+r.m||0)) });
+    L.push(...avisosPresupuesto(d));
     if(partes(d)[2]===1){ const ant=mesAdd(d.slice(0,7),-1); planesMSI(d.slice(0,7)).filter(p=>p.fin===ant).forEach(p=>L.push('Terminaste de pagar '+p.nombre+': liberas '+fmt0(p.cuota)+' al mes')) }
   } finally { D.hoy=h0 }
   return L;
 }
+// v136: presupuesto. Solo el día después de que una categoría cruzó el 80% o el 100% (dos avisos por categoría al mes, como mucho)
+function avisosPresupuesto(d){
+  const y=addDays(d,-1), mes=y.slice(0,7); if(!D.pre.length||d.slice(0,7)!==mes) return [];
+  const g=movsR().filter(x=>x.t==='Gasto'&&x.f.slice(0,7)===mes&&x.f<=y), L=[];
+  D.pre.forEach(p=>{ if(!(p.monto>0)) return; let hoy=0,antes=0; g.forEach(x=>{ if(x.c===p.cat){ hoy+=x.m; if(x.f<y) antes+=x.m } });
+    if(hoy>p.monto&&antes<=p.monto) L.push(p.cat+': rebasaste tu presupuesto por '+fmt(hoy-p.monto));
+    else if(hoy>=p.monto*0.8&&antes<p.monto*0.8&&hoy<=p.monto) L.push(p.cat+': llevas '+Math.round(hoy/p.monto*100)+'% de tu presupuesto · quedan '+fmt(p.monto-hoy)) });
+  return L }
 // lo que sigue pendiente desde antes (tope rebasado, recurrentes atrasados): va en el siguiente resumen
 function pendientesArrastrados(d){
   const L=[];
@@ -2839,7 +2926,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='135';
+const APP_VER='136';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
