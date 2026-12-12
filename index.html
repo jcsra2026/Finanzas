@@ -1955,7 +1955,6 @@ function rInversiones(el){
     <div class="stat"><small>Total</small><b class="num ing" style="font-weight:800">${fmt(total)}</b><div class="delta muted">${S.lp==='todo'?'desde '+mesNombre(meses[0]).toLowerCase():'en los últimos 12 meses'}</div></div>
     <div class="stat"><small>Último mes (${ult?mesCorto(ult):'—'})</small><b class="num ing">${fmt(ultTot)}</b></div>
     <div class="stat"><small>Al año, a este ritmo</small><b class="num ing">${fmt0(prom3*12)}</b></div></div></div>
-  ${aporteHTML}
   <div class="card"><h2>Rendimiento por ${u}</h2>
     <div class="cols" style="height:170px">${grp.map(x=>`<div class="col" title="${x.tit}: ${fmt(x.t)}"><span class="num" style="font-size:min(calc(10px*var(--fs)),2.6vw)">${x.t?fmtK(x.t):''}</span><div class="stack" style="height:${x.t/maxG*100}%">${plats.map(p=>x.o[p]?`<i style="flex:${x.o[p]};background:${cp(p)}"></i>`:'').join('')}</div><span>${x.lbl}</span></div>`).join('')}</div>
     ${leyenda(plats.map(p=>[cp(p),p]))}</div>
@@ -1963,7 +1962,8 @@ function rInversiones(el){
     ${listaPlat.map(p=>{const t=tasasPlat[p], c=plats.includes(p)?cp(p):'var(--acc)', g=tot[p]||0;
       return `<div class="al-row"><div class="av" style="background:${plats.includes(p)?c+'22':'var(--acc-soft)'};color:${c}">${esc(iniciales(p))}</div><div class="mid"><div class="t1">${esc(p)}</div><div class="t2">Saldo ${fmt0(saldoCuentaHasta(p,hoy))}</div><div class="t2"><span class="ing">↑</span> ${fmt0(porCta[p].a)} · <span class="gas">↓</span> ${fmt0(porCta[p].r)}</div></div><div class="right"><div class="num ing" style="font-weight:700">${fmt(g)}</div><div class="small ${t!=null?'ing':'muted'}">${t!=null?t.toFixed(1)+'% anual':'—'}</div></div></div>`}).join('')}
     <p class="small muted" style="margin:8px 2px 0">↑ aportaciones · ↓ retiros (${S.lp==='todo'?'desde '+mesNombre(meses[0]).toLowerCase():'últimos 12 meses'}). A la derecha, lo generado y su rendimiento anual.</p>
-  </div>`;
+  </div>
+  ${aporteHTML}`;   // v140: al final (el resto del reporte es del rendimiento)
   const G=el.querySelector('#invG');
   if(G){ const elegir=e=>{const r=el.querySelector('#invG').getBoundingClientRect(), n=mF.length; if(!r.width) return; const x=(e.clientX-r.left)/r.width*340, i=Math.max(0,Math.min(n-1,Math.floor((x-6)/((340-12)/n))));
       const m=mF[i]; if(m&&m!==S.invBar){S.invBar=m; el.querySelector('#invGW').innerHTML=grafF(); el.querySelector('#invDet').innerHTML=detF(); ligar()} };
@@ -2979,7 +2979,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='139';
+const APP_VER='140';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
