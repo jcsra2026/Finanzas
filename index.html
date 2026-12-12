@@ -1349,7 +1349,7 @@ function presupuestoHTML(byC){
   return `<div class="card"><h2 style="display:flex;justify-content:space-between"><span>Presupuesto del mes</span><button class="tiny-btn" id="goPre" style="padding:0">Editar</button></h2>
   <div class="bud" style="cursor:default"><div class="bud-top"><b>Total</b><span class="num small"><b>${fmt(tg)}</b> de ${fmt(tp)}</span></div>
   <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100,Math.max(2,tg/tp*100))}%;background:${est(tg,tp)}"></div>${esActual?`<i class="pace" style="left:${ritmo*100}%"></i>`:''}</div>
-  <div class="bud-sub">${tp-tg>=0?'Disponible '+fmt(tp-tg):'<span class="gas">Excedido por '+fmt(tg-tp)+'</span>'}${falta>0?' · faltan '+falta+(falta===1?' día':' días'):''}</div></div>
+  <div class="bud-sub">${tp-tg>=0?'Disponible '+fmt(tp-tg):'<span class="gas">Excedido por '+fmt(tg-tp)+'</span>'} · ${(tg/tp*100).toFixed(0)}%${falta>0?' · faltan '+falta+(falta===1?' día':' días'):''}</div></div>
   <div style="border-top:1px solid var(--line);margin-top:6px;padding-top:4px">${rows.slice(0,PRE_VIS).map(fila).join('')}${rows.length>PRE_VIS&&preTodo()?rows.slice(PRE_VIS).map(fila).join(''):''}</div>
   ${rows.length>PRE_VIS?`<button class="tiny-btn" id="preTodo" style="padding:6px 0 0">${preTodo()?'Ver menos':'Ver todo ('+(rows.length-PRE_VIS)+' más)'}</button>`:''}</div>`;
 }
@@ -2927,7 +2927,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='137';
+const APP_VER='138';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
