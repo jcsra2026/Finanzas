@@ -8,7 +8,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F6F5FA">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121019">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171717">
 <title>Bolsillo</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -29,12 +29,12 @@
 }
 @media (prefers-color-scheme: dark){
   :root{
-    --bg:#121019; --card:#1C1926; --ink:#F1EFF8; --muted:#A39FB8; --line:#2E2A3C;
-    --acc:#A78BFA; --acc-soft:#2B2343; --acc-ink:#140F22; --acc-inv:#6D28D9;
-    --snk:#ECEAF3; --snk-ink:#1B1830; --dlg:#24212E; --sup:#25222F; --sup-line:rgba(255,255,255,.07);
-    --gas:#FB7185; --gas-soft:#3A1E27; --ing:#34D399; --ing-soft:#173229; --tra:#60A5FA; --tra-soft:#1B2740;
+    --bg:#171717; --card:#202020; --ink:#F2F2F2; --muted:#A3A3A3; --line:#303030;   /* v144: oscuro neutro (antes #121019 / #1C1926 / #F1EFF8 / #A39FB8 / #2E2A3C, con tinte morado) */
+    --acc:#A78BFA; --acc-soft:#312C40; --acc-ink:#140F22; --acc-inv:#6D28D9;
+    --snk:#EDEDED; --snk-ink:#171717; --dlg:#282828; --sup:#282828; --sup-line:rgba(255,255,255,.07);
+    --gas:#FB7185; --gas-soft:#40272B; --ing:#34D399; --ing-soft:#1C392E; --tra:#60A5FA; --tra-soft:#243140;
     --shadow:none;
-    --pop:#2C2740; --pop-line:#5B4D8A; --pop-shadow:0 16px 44px rgba(0,0,0,.65),0 2px 10px rgba(0,0,0,.5);
+    --pop:#2A2A2A; --pop-line:#5B4D8A; --pop-shadow:0 16px 44px rgba(0,0,0,.65),0 2px 10px rgba(0,0,0,.5);
   }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -43,11 +43,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 /* color de acento elegido en Ajustes → Apariencia */
 :root[data-acc=turquesa]{--acc-inv:#22B0A0;--acc:#0F766E;--acc-soft:#DDF4F1;--acc-ink:#FFFFFF;--pop-line:#A6DCD5}
-@media (prefers-color-scheme: dark){:root[data-acc=turquesa]{--acc-inv:#0F766E;--acc:#22B0A0;--acc-soft:#152D31;--acc-ink:#0A1A18;--pop-line:#1E6864}}
+@media (prefers-color-scheme: dark){:root[data-acc=turquesa]{--acc-inv:#0F766E;--acc:#22B0A0;--acc-soft:#193330;--acc-ink:#0A1A18;--pop-line:#1E6864}}
 :root[data-acc=pizarra]{--acc-inv:#94A3B8;--acc:#475569;--acc-soft:#E6EAF0;--acc-ink:#FFFFFF;--pop-line:#BCC5D1}
-@media (prefers-color-scheme: dark){:root[data-acc=pizarra]{--acc-inv:#475569;--acc:#94A3B8;--acc-soft:#292A36;--acc-ink:#0F141C;--pop-line:#4A5363}}
+@media (prefers-color-scheme: dark){:root[data-acc=pizarra]{--acc-inv:#475569;--acc:#94A3B8;--acc-soft:#2E3034;--acc-ink:#0F141C;--pop-line:#4A5363}}
 :root[data-acc=pavo]{--acc-inv:#5B9BD5;--acc:#2B6CA8;--acc-soft:#DDEBF7;--acc-ink:#FFFFFF;--pop-line:#9BC2E6}
-@media (prefers-color-scheme: dark){:root[data-acc=pavo]{--acc-inv:#2B6CA8;--acc:#5B9BD5;--acc-soft:#1F293B;--acc-ink:#0A1522;--pop-line:#365A80}}
+@media (prefers-color-scheme: dark){:root[data-acc=pavo]{--acc-inv:#2B6CA8;--acc:#5B9BD5;--acc-soft:#232F39;--acc-ink:#0A1522;--pop-line:#365A80}}
 html,body{overscroll-behavior-y:contain}
 :root{color-scheme:light dark}
 .app{max-width:760px;margin:0 auto;min-height:100vh;padding-bottom:96px}
@@ -2963,7 +2963,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='143';
+const APP_VER='144';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
