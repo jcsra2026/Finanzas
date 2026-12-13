@@ -290,8 +290,7 @@ body.compacta details.cat-block summary{padding:7px 0}
 .sw input:checked+span{background:var(--acc)}
 .sw input:checked+span::after{transform:translateX(18px)}
 svg.chart{width:100%;height:auto;stroke:none;fill:none;display:block;margin:4px 0}
-.ec-sel{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 8px}.ec-f{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:9px 2px}.ec-tot{border-top:1px solid var(--line);margin-top:2px;padding-top:11px}.ec-tot .num{font-size:calc(18px*var(--fs));font-weight:800}
-.inv-det{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}.inv-det1,.inv-det2{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.inv-det2{margin-top:4px}
+.ec-sel{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 8px}.ec-f{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 2px}.ec-f>.num{text-align:right}.ec-tot{border-top:1px solid var(--line);margin-top:4px;padding-top:8px}
 .col .stack{display:flex;flex-direction:column-reverse;width:60%;max-width:26px;border-radius:5px 5px 2px 2px;overflow:hidden;min-height:2px}
 .col .stack i{display:block;min-height:1px}
 .tsel{display:inline-flex;align-items:center;gap:6px;font:inherit;color:inherit;padding:2px 0}.tsel svg{color:var(--acc);margin-top:2px;transition:transform .28s ease}.tsel.open svg{transform:rotate(180deg)}.rep-veil{position:fixed;inset:0;z-index:85;background:transparent}.rep-menu{position:fixed;left:16px;width:min(62%,260px);background:var(--sup);border:1px solid var(--sup-line);border-radius:16px;box-shadow:var(--pop-shadow);padding:6px;z-index:86}.rep-menu>button{display:block;width:100%;text-align:left;padding:13px 14px;border-radius:12px;font-size:calc(15px*var(--fs))}.rep-menu>button{display:flex;align-items:center;justify-content:space-between;gap:10px}.rep-menu>button.on,.rep-menu>button:active{background:var(--sel-n)}.rep-menu>button.on small{color:var(--muted)}.chips.per{flex-wrap:wrap;gap:6px;overflow:visible}.chips.per .chip{padding:8px 11px}.rep-anim{animation:repEntra .2s ease-out}@keyframes repEntra{from{opacity:.4;transform:translateY(8px)}to{opacity:1;transform:none}}   /* v127: no parte de transparente → sin cuadro vacío */@media (prefers-reduced-motion: reduce){.rep-anim,.rep-menu{animation:none}}
@@ -1898,63 +1897,24 @@ function rInversiones(el){
       <div class="bud-sub">${falta>0?`${pct.toFixed(0)}% de tu meta · te faltan ${fmt(falta)} al mes`:'<span class="ing">¡Meta alcanzada!</span> · '+pct.toFixed(0)+'%'}</div></div>
       ${falta>0&&extra?`<p class="small muted" style="margin:8px 0 0">Para llegar: invertir ≈ <b>${fmt0(extra)}</b> más</p>`:''}</div>`})()
     :`<div class="card" style="display:flex;align-items:center;gap:10px"><div class="small muted" style="flex:1">Sin meta de ingreso pasivo</div><button class="tiny-btn" id="edMeta">Definir meta</button></div>`;
-  // v139: lo que destinas a inversión (aportaciones − retiros) y rendimiento anual sobre saldo promedio
+  // v142: cuentas de inversión (tipo Inversión + las que tienen intereses) y rendimiento anual sobre saldo promedio
   const mAct=hoy.slice(0,7), invs=[...new Set(D.met.filter(m=>m.tipo==='Inversión').map(m=>m.nombre).concat(plats))];
-  const flujo=(x,c)=>{ if(x.msiAnt||x.c==='Sin registrar') return 0;   // + aportación / − retiro de la cuenta c (los intereses no cuentan)
-    if(x.t==='Transferencia'){ if(x.d===c&&x.o!==c) return x.m; if(x.o===c&&x.d!==c) return -x.m; return 0 }
-    if(x.o!==c) return 0; if(x.t==='Gasto') return -x.m; if(x.t==='Ingreso'&&x.c!=='Inversión') return x.m; return 0 };
-  const enVentana=D.mov.filter(x=>x.f.slice(0,7)>=meses[0]&&x.f.slice(0,7)<=mAct);
-  const porCta={}; invs.forEach(c=>porCta[c]={a:0,r:0});
-  const porMesF={}; meses.forEach(m=>porMesF[m]={a:0,r:0});
-  enVentana.forEach(x=>{ invs.forEach(c=>{const v=flujo(x,c); if(v>0)porCta[c].a+=v; else if(v<0)porCta[c].r-=v});
-    // total: solo lo que entra o sale del conjunto de inversiones (pasar de NU a Revolut no es aportar)
-    let v=0; if(x.t==='Transferencia'){ const di=invs.includes(x.d), oi=invs.includes(x.o); if(di&&!oi) v=x.m; else if(oi&&!di) v=-x.m }
-    else if(invs.includes(x.o)) v=flujo(x,x.o);
-    if(v>0) porMesF[x.f.slice(0,7)].a+=v; else if(v<0) porMesF[x.f.slice(0,7)].r-=v });
-  const iniF=meses.findIndex(m=>porMesF[m].a||porMesF[m].r), mF=iniF<0?[]:meses.slice(iniF);
-  const netoTot=mF.reduce((a,m)=>a+porMesF[m].a-porMesF[m].r,0), compF=mF.filter(m=>m<mAct);
-  const promF=compF.length?compF.reduce((a,m)=>a+porMesF[m].a-porMesF[m].r,0)/compF.length:0;
   const finMes=m=>addDays(mesAdd(m,1)+'-01',-1);
   const tasaDe=cs=>{let r=0,suma=0,n=0; meses.filter(m=>m<mAct).forEach(m=>{
       const sal=cs.reduce((a,c)=>a+(Math.max(0,saldoCuentaHasta(c,finMes(mesAdd(m,-1))))+Math.max(0,saldoCuentaHasta(c,finMes(m))))/2,0);
       const rm=rendTodo.filter(x=>cs.includes(x.o)&&enMes(x,m)).reduce((a,x)=>a+x.m,0);
       if(sal>0){suma+=sal;n++;r+=rm} });
     return n&&suma>0?r/(suma/n)*12/n*100:null };
-  const tasaTot=tasaDe(invs);
-  const sg=v=>v<-0.004?'−'+fmt(-v):fmt(Math.abs(v)), cl=v=>Math.abs(v)<0.005?'':v>0?'ing':'gas';
-  if(!S.invBar||!mF.includes(S.invBar)) S.invBar=compF[compF.length-1]||mF[mF.length-1]||'';
-  const grafF=()=>{const n=mF.length,W=340,H=190,pl=6,pr=6,pt=10,pb=24,slot=(W-pl-pr)/Math.max(n,1),bw=Math.min(slot*.55,24);
-    const maxA=Math.max(1,...mF.map(m=>porMesF[m].a)),maxR=Math.max(1,...mF.map(m=>porMesF[m].r)),k=(H-pt-pb)/(maxA+maxR),z=pt+maxA*k;
-    const paso=n<=12?2:Math.ceil(n/6);
-    let s=`<line x1="${pl}" x2="${W-pr}" y1="${z}" y2="${z}" stroke="var(--line)"/>`;
-    mF.forEach((m,i)=>{const {a,r}=porMesF[m],cx=pl+slot*(i+.5),X=cx-bw/2,on=m===S.invBar,op=(on?1:.35)*(m===mAct?.6:1);
-      s+=`<g data-m="${m}"><rect x="${cx-slot/2}" y="0" width="${slot}" height="${H}" fill="transparent"/>`+   // opacidad en cada figura (no en el grupo: en oscuro dejaba un recuadro tenue)
-        (a?`<rect x="${X}" y="${z-a*k}" width="${bw}" height="${Math.max(1.5,a*k)}" rx="3" fill="var(--ing)" fill-opacity="${op}"/>`:'')+
-        (r?`<rect x="${X}" y="${z}" width="${bw}" height="${Math.max(1.5,r*k)}" rx="3" fill="var(--gas)" fill-opacity="${op}"/>`:'')+
-        `<circle cx="${cx}" cy="${z-(a-r)*k}" r="4.5" fill="var(--ink)" fill-opacity="${on?1:.5}" stroke="var(--card)" stroke-width="2"/></g>`;
-      if((n-1-i)%paso===0||on) s+=`<text x="${cx}" y="${H-7}" text-anchor="middle" font-size="10" fill="${on?'var(--ink)':'var(--muted)'}" ${on?'font-weight="700"':''}>${mesCorto(m)}</text>`});
-    return `<svg class="chart" id="invG" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" style="touch-action:pan-y;cursor:pointer">${s}</svg>`};
-  const detF=()=>{const m=S.invBar; if(!m) return ''; const {a,r}=porMesF[m], nt=a-r;
-    const ingM=suma(movsR().filter(x=>enMes(x,m)),'Ingreso');
-    const pct=nt>0.004&&ingM>0?`<span><b style="color:var(--ink)">${(nt/ingM*100).toFixed(0)}%</b> de tus ingresos</span>`:'';
-    return `<div class="inv-det"><div class="inv-det1"><b>${MESES[+m.slice(5)-1]}${m.slice(0,4)!==mAct.slice(0,4)?' '+m.slice(0,4):''}${m===mAct?' <span class="muted" style="font-weight:400">(en curso)</span>':''}</b><span class="num ${nt<-0.004?'gas':nt>0.004?'ing':''}" style="font-weight:800">${nt<-0.004?'Retiraste '+fmt(-nt):'Neto '+fmt(Math.max(0,nt))}</span></div>
-      <div class="inv-det2 small muted"><span><span class="ing">↑</span> ${fmt(a)} · <span class="gas">↓</span> ${fmt(r)}</span>${pct}</div></div>`};
-  const aporteHTML=mF.length?`<div class="card" id="invAporte"><h2>Lo que destinas a inversión</h2><div class="bal3">
-      <div class="stat"><small>Aportación neta</small><b class="num ${cl(netoTot)}" style="font-weight:800">${sg(netoTot)}</b><div class="muted bal3n bal3w">aportaciones − retiros</div></div>
-      <div class="stat"><small>Promedio</small><b class="num ${cl(promF)}">${compF.length?sg(promF):'—'}</b><div class="muted bal3n bal3w">al mes, sin mes actual</div></div>
-      <div class="stat"><small>Rendimiento anual</small><b class="num ing">${tasaTot!=null?tasaTot.toFixed(1)+'%':'—'}</b><div class="muted bal3n bal3w">sobre saldo promedio</div></div></div>
-    <div id="invGW" style="margin-top:14px">${grafF()}</div>
-    <div class="legend" style="flex-wrap:wrap"><span><i style="background:var(--ing)"></i>Aportaciones</span><span><i style="background:var(--gas)"></i>Retiros</span><span><i style="background:var(--ink);border-radius:50%"></i>Neto</span></div>
-    <div id="invDet">${detF()}</div></div>`
-    :`<div class="card"><h2>Lo que destinas a inversión</h2><div class="small muted">Aún no hay aportaciones ni retiros en tus cuentas de inversión${S.lp==='todo'?'':' en los últimos 12 meses'}.</div></div>`;
-  const listaPlat=[...plats,...invs.filter(c=>!plats.includes(c)&&(porCta[c].a||porCta[c].r))];
+  const conMov=c=>D.mov.some(x=>x.f.slice(0,7)>=meses[0]&&(x.o===c||x.d===c));
+  const listaPlat=[...plats,...invs.filter(c=>!plats.includes(c)&&conMov(c))];
   const tasasPlat={}; listaPlat.forEach(c=>tasasPlat[c]=tasaDe([c]));
-  // v141: Estado de cuenta — una cuenta (o todas) y un periodo: inicio + intereses + aportaciones − retiros = al terminar
+  const mesC=m=>mesCorto(m)+' '+m.slice(2,4);   // "Dic 26"
+  // Estado de cuenta (v141; v142 compacto) — una cuenta (o todas) y un periodo: inicio + intereses + aportaciones − retiros = al terminar
   if(S.ecLp!==S.lp){S.ecLp=S.lp;S.ecPer=''}
   if(S.ecCta&&!listaPlat.includes(S.ecCta)) S.ecCta='';
   const ecMeses=[...meses].reverse(); if(S.ecPer&&!ecMeses.includes(S.ecPer)) S.ecPer='';
-  const ecOpsC=[['','Todas las cuentas'],...listaPlat.map(c=>[c,c])];
-  const ecOpsP=[['',S.lp==='todo'?'Todo (desde '+mesNombre(meses[0]).toLowerCase()+')':'Últimos 12 meses'],...ecMeses.map(m=>[m,mesNombre(m)+(m===mAct?' (en curso)':'')])];
+  const ecOpsC=[['','Todas las cuentas'],...listaPlat.map(c=>[c,c+(tasasPlat[c]!=null?' · '+tasasPlat[c].toFixed(1)+'%':'')])];   // v142: el % anual de cada cuenta en la lista, para comparar
+  const ecOpsP=[['',S.lp==='todo'?'Todo (desde '+mesC(meses[0])+')':'Últimos 12 meses'],...ecMeses.map(m=>[m,mesC(m)+(m===mAct?' (en curso)':'')])];
   const ecBody=()=>{const cs=S.ecCta?[S.ecCta]:listaPlat, m=S.ecPer;
     const ini=(m||meses[0])+'-01', fin=!m||m===mAct?hoy:finMes(m);
     let I=0,A=0,R=0,J=0;
@@ -1968,11 +1928,14 @@ function rInversiones(el){
     if(!m) t=tasaDe(cs);
     else { const prom=(Math.max(0,s0)+Math.max(0,s1))/2, dias=m===mAct?Math.max(1,+hoy.slice(8)):+finMes(m).slice(8);
       if(prom>0&&!(m===mAct&&I<0.005)) t=I/prom*365/dias*100 }   // mes en curso sin intereses aún: — (no 0%)
-    const fila=(l,v)=>`<div class="ec-f"><span class="muted">${l}</span><span class="num">${v}</span></div>`;
+    const nt=A-R, ingP=suma(movsR().filter(x=>x.f>=ini&&x.f<=fin),'Ingreso');
+    const pct=nt>0.004&&ingP>0?` <span class="muted small">· ${(nt/ingP*100).toFixed(0)}% de tus ingresos</span>`:'';
+    const fila=(l,v,c='')=>`<div class="ec-f ${c}"><span class="muted">${l}</span><span class="num">${v}</span></div>`;
     return fila('Inicio',fmt(s0))+fila('+ Intereses',`<span class="ing">${fmt(I)}</span>`)+fila('+ Aportaciones',fmt(A))+fila('− Retiros',fmt(R))+
       (Math.abs(J)>0.004?fila('Ajustes de saldo',(J<0?'−':'+')+fmt(Math.abs(J))):'')+
       `<div class="ec-f ec-tot"><b>Al terminar</b><b class="num">${fmt(s1)}</b></div>`+
-      fila('Rendimiento',`<b class="ing">${t!=null?t.toFixed(1)+'% anual':'—'}</b>`)};
+      fila('Aportación neta',`<span class="${Math.abs(nt)<0.005?'':nt>0?'ing':'gas'}">${nt<-0.004?'−'+fmt(-nt):fmt(Math.abs(nt))}</span>${pct}`)+
+      fila('Rendimiento',t!=null?`<b class="ing">${t.toFixed(1)}% anual</b>`:'<span class="muted">—</span>')};
   const ecHTML=`<div class="card" id="ecCard"><h2>Estado de cuenta</h2>
     <div class="ec-sel"><div>${ddHTML('ecCta',ecOpsC,S.ecCta||'')}</div><div>${ddHTML('ecPer',ecOpsP,S.ecPer||'')}</div></div>
     <div id="ecBody">${ecBody()}</div></div>`;
@@ -1986,20 +1949,9 @@ function rInversiones(el){
   <div class="card"><h2>Rendimiento por ${u}</h2>
     <div class="cols" style="height:170px">${grp.map(x=>`<div class="col" title="${x.tit}: ${fmt(x.t)}"><span class="num" style="font-size:min(calc(10px*var(--fs)),2.6vw)">${x.t?fmtK(x.t):''}</span><div class="stack" style="height:${x.t/maxG*100}%">${plats.map(p=>x.o[p]?`<i style="flex:${x.o[p]};background:${cp(p)}"></i>`:'').join('')}</div><span>${x.lbl}</span></div>`).join('')}</div>
     ${leyenda(plats.map(p=>[cp(p),p]))}</div>
-  <div class="card"><h2>Por plataforma</h2>
-    ${listaPlat.map(p=>{const t=tasasPlat[p], c=plats.includes(p)?cp(p):'var(--acc)', g=tot[p]||0;
-      return `<div class="al-row"><div class="av" style="background:${plats.includes(p)?c+'22':'var(--acc-soft)'};color:${c}">${esc(siglasMet(p))}</div><div class="mid"><div class="t1">${esc(p)}</div><div class="t2">Saldo ${fmt0(saldoCuentaHasta(p,hoy))}</div><div class="t2"><span class="ing">↑</span> ${fmt0(porCta[p].a)} · <span class="gas">↓</span> ${fmt0(porCta[p].r)}</div></div><div class="right"><div class="num ing" style="font-weight:700">${fmt(g)}</div><div class="small ${t!=null?'ing':'muted'}">${t!=null?t.toFixed(1)+'% anual':'—'}</div></div></div>`}).join('')}
-    <p class="small muted" style="margin:8px 2px 0">↑ aportaciones · ↓ retiros (${S.lp==='todo'?'desde '+mesNombre(meses[0]).toLowerCase():'últimos 12 meses'}). A la derecha, lo generado y su rendimiento anual.</p>
-  </div>
-  ${aporteHTML}
-  ${ecHTML}`;   // v140: Lo que destinas al final; v141: Estado de cuenta después (prueba de Juan Carlos)
+  ${ecHTML}`;   // v142: se quitaron Por plataforma y Lo que destinas (Juan Carlos: el Estado de cuenta da lo mismo)
   const ecPinta=()=>{const b=el.querySelector('#ecBody'); if(b) b.innerHTML=ecBody()};
   bindDD(el,'ecCta',k=>{S.ecCta=k;ecPinta()}); bindDD(el,'ecPer',k=>{S.ecPer=k;ecPinta()});
-  const G=el.querySelector('#invG');
-  if(G){ const elegir=e=>{const r=el.querySelector('#invG').getBoundingClientRect(), n=mF.length; if(!r.width) return; const x=(e.clientX-r.left)/r.width*340, i=Math.max(0,Math.min(n-1,Math.floor((x-6)/((340-12)/n))));
-      const m=mF[i]; if(m&&m!==S.invBar){S.invBar=m; el.querySelector('#invGW').innerHTML=grafF(); el.querySelector('#invDet').innerHTML=detF(); ligar()} };
-    const ligar=()=>{const g=el.querySelector('#invG'); g.onpointerdown=elegir; g.onpointermove=e=>{if(e.pointerType==='mouse'||e.buttons||e.pressure>0)elegir(e)}};
-    ligar() }
   el.querySelector('#edMeta').onclick=formMeta;
   bindLargo(el);
 }
@@ -3010,7 +2962,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='141';
+const APP_VER='142';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
