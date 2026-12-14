@@ -291,6 +291,7 @@ body.compacta details.cat-block summary{padding:7px 0}
 .sw input:checked+span::after{transform:translateX(18px)}
 body.sin-ico .cav{display:none}
 svg.chart{width:100%;height:auto;stroke:none;fill:none;display:block;margin:4px 0}
+.reorg-t{font-weight:700;margin:14px 0 4px;font-size:calc(13px*var(--fs));color:var(--muted);text-transform:uppercase;letter-spacing:.04em}.reorg-l{margin:0;padding-left:18px}.reorg-l li{margin:3px 0;line-height:1.35}
 .ec-sel{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 8px}.ec-f{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 2px}.ec-f>.num{text-align:right}.ec-tot{border-top:1px solid var(--line);margin-top:4px;padding-top:8px}
 .col .stack{display:flex;flex-direction:column-reverse;width:60%;max-width:26px;border-radius:5px 5px 2px 2px;overflow:hidden;min-height:2px}
 .col .stack i{display:block;min-height:1px}
@@ -2016,6 +2017,7 @@ function rAjustes(){
     <div class="set-item"><div class="mid">Exportar movimientos (CSV para Excel)</div><button class="tiny-btn" id="exp">Descargar</button></div>
     <div class="set-item"><div class="mid">Respaldo completo<div class="small muted">Movimientos, cuentas, categorías, presupuestos, recurrentes y ajustes. Sirve para restaurar.</div></div><button class="tiny-btn" id="respBtn">Descargar</button></div>
     <div class="set-item"><div class="mid">Restaurar respaldo<div class="small muted">Reemplaza tus datos por los de un respaldo.</div></div><button class="tiny-btn" id="restBtn">Elegir</button></div>
+    <div class="set-item" id="reorgRow"><div class="mid">Reorganizar categorías<div class="small muted">Una sola vez: aplica las categorías nuevas que acordamos. Antes te muestra los cambios y descarga un respaldo.</div></div><button class="tiny-btn" id="reorgBtn">Revisar</button></div>
     <div class="set-item"><div class="mid">Movimientos pendientes de sincronizar</div><b>${cola().length}</b></div>
     <div class="set-item"><div class="mid small muted">${D.mov.length.toLocaleString('es-MX')} movimientos</div></div>
     <div class="set-item"><div class="mid">Tu cuenta<div class="small muted">${esc(FB_AUTH.currentUser?FB_AUTH.currentUser.email:'—')}</div></div><button class="tiny-btn" id="cfgEd">Cerrar sesión</button></div>
@@ -2045,7 +2047,7 @@ function rAjustes(){
   el.querySelectorAll('[data-ns]').forEach(b=>b.onclick=()=>formCat('sub',{cat:b.dataset.ns}));
   el.querySelector('#nm').onclick=()=>formCat('met',{tipo:'Débito',inicial:0});
   el.querySelector('#exp').onclick=exportar;
-  el.querySelector('#respBtn').onclick=descargarRespaldo; el.querySelector('#restBtn').onclick=restaurarRespaldo;
+  el.querySelector('#respBtn').onclick=descargarRespaldo; el.querySelector('#restBtn').onclick=restaurarRespaldo; el.querySelector('#reorgBtn').onclick=revisarReorg;
   el.querySelector('#cfgEd').onclick=async()=>{ if(!(await confirmar('¿Cerrar sesión en este dispositivo?','Cerrar sesión','pri'))) return; await fbSalir(); mostrarSetup(); };
   el.querySelector('#edPre').onclick=formPresupuestos;
   el.querySelector('#candSw').onchange=e=>cambiarCandado(e.target.checked);
@@ -2130,6 +2132,121 @@ async function escribirRespaldo(r){   // cada documento con su mismo id: restaur
     Object.entries(nuevos).forEach(([id,data])=>ops.push(b=>b.set(ud(c,id),data))) }
   ops.push(b=>b.set(ud('config','app'),r.config||{}));
   for(let i=0;i<ops.length;i+=400){ const b=writeBatch(FB_DB); ops.slice(i,i+400).forEach(f=>f(b)); await b.commit() } }
+
+// ===== v145: reorganizar categorías (acordado con Juan Carlos el 14 dic 2026; botón de un solo uso, se quita en la siguiente versión) =====
+// Trabaja sobre un respaldo completo: calcula la versión nueva, la muestra y la escribe con escribirRespaldo (mismo camino que Restaurar).
+const REORG={
+  nuevas:[['Servicios','Gasto','lightbulb','#CA8A04'],['Universidad','Gasto','graduation-cap','#2563EB'],['Familia','Gasto','users','#DB2777'],
+    ['Impuestos y bancos','Gasto','landmark','#65A30D'],['Viajes de trabajo','Gasto','briefcase','#0891B2'],
+    ['Prestaciones','Ingreso','gift','#16A34A'],['Otros ingresos','Ingreso','hand-coins','#0D9488']],
+  mover:[ // [categoría, subcategoría, categoría nueva, subcategoría nueva] — con los nombres de antes
+    ['Factura','Electricidad','Servicios','Electricidad'],['Factura','Agua','Servicios','Agua'],['Factura','Gas','Servicios','Gas'],['Factura','Internet','Servicios','Internet'],
+    ['Factura','Celular','Servicios','Celular'],['Factura','TV cable','Servicios','TV cable'],['Factura','Suscripciones','Servicios','Suscripciones'],
+    ['Factura','Mesada semanal','Universidad','Comida'],['Factura','Dinero a CESRA','Universidad','Compras y apoyo'],['Casa','Renta CESRA','Universidad','Renta'],
+    ['Factura','Dinero a Lenia','Familia','Lenia'],['Compras','Regalos','Familia','Regalos y festejos'],
+    ['Factura','Impuestos','Impuestos y bancos','Impuestos'],
+    ['Mercado','La Sierra','Supermercado','Mercado'],['Mercado','Agua calle','Supermercado','Agua garrafón'],['Mercado','Otro','Supermercado','Mercado'],
+    ['Compras','Ropa','Compras','Ropa y zapatos'],['Compras','Zapatos','Compras','Ropa y zapatos'],
+    ['Compras','Para el hogar','Compras','Hogar y electrodomésticos'],['Compras','Electrodosméticos','Compras','Hogar y electrodomésticos'],['Compras','Electrodomésticos','Compras','Hogar y electrodomésticos'],
+    ['Compras','Amazon','Compras','Otro'],['Compras','Temu','Compras','Otro'],['Compras','Ali Express','Compras','Otro'],['Compras','Mercado libre','Compras','Otro'],
+    ['Compras','Home Depot','Compras','Otro'],['Compras','Office Depot','Compras','Otro'],
+    ['Salud','Medicina','Salud','Medicinas'],['Salud','Servicio','Salud','Consultas'],
+    ['Comida','Comida en línea','Comida','A domicilio']],
+  resto:[['Factura','Servicios'],['Mercado','Supermercado']],   // lo que quede en estas categorías pasa a la otra con el mismo nombre de subcategoría
+  catASub:[['Bono','Prestaciones','Bono'],['PTU','Prestaciones','PTU'],['Aguinaldo','Prestaciones','Aguinaldo']],
+  renombrar:[['Casa','Vivienda'],['Comida','Comida fuera'],['Salario','Sueldo']],
+  subs:[['Universidad','Colegiatura / útiles'],['Familia','Regalos y festejos'],['Impuestos y bancos','Intereses y comisiones'],['Impuestos y bancos','Anualidad'],
+    ['Viajes de trabajo','Comida'],['Viajes de trabajo','Hospedaje'],['Viajes de trabajo','Transporte'],['Prestaciones','Aguinaldo'],['Prestaciones','PTU'],['Prestaciones','Bono'],
+    ['Otros ingresos','Reembolsos'],['Otros ingresos','Ventas'],['Salud','Estudios'],['Salud','Óptica'],['Comida fuera','Restaurante'],['Comida fuera','A domicilio']],
+  esencial:{'Vivienda':true,'Servicios':true,'Universidad':true,'Familia':true,'Supermercado':true,'Comida fuera':false,'Transporte':true,'Auto':true,'Salud':true,
+    'Compras':false,'Impuestos y bancos':true,'Viajes de trabajo':false}
+};
+function planReorg(r){
+  const R=JSON.parse(JSON.stringify(r)), C=R.colecciones; ['categorias','subcategorias','movimientos','recurrentes','presupuestos'].forEach(c=>C[c]=C[c]||{});
+  const k=x=>sinAcento(String(x||'')).toLowerCase().replace(/\s+/g,' ').trim(), nid=()=>doc(uc('categorias')).id;
+  const P={nuevas:[],mov:[],ren:[],bor:[],ese:[],pre:[],omit:[],subsN:[]}; let nMov=0;
+  const catDe=n=>Object.values(C.categorias).find(c=>k(c.nombre)===k(n));
+  const subDe=(cat,n)=>Object.entries(C.subcategorias).find(([,s])=>k(s.categoria)===k(cat)&&k(s.nombre)===k(n));
+  const movsDe=(cat,sub)=>Object.values(C.movimientos).filter(m=>k(m.categoria)===k(cat)&&(sub===undefined||k(m.subcategoria)===k(sub)));
+  const recsDe=(cat,sub)=>Object.values(C.recurrentes).filter(m=>k(m.categoria)===k(cat)&&(sub===undefined||k(m.subcategoria)===k(sub)));
+  const crearSub=(cat,n,avisar)=>{ if(subDe(cat,n)) return; const id=nid(); C.subcategorias[id]={id,nombre:n,categoria:catDe(cat).nombre}; if(avisar) P.subsN.push(catDe(cat).nombre+' → '+n) };
+  const fmtN=n=>n+(n===1?' movimiento':' movimientos');
+  // 1) categorías nuevas
+  REORG.nuevas.forEach(([n,t,ico,col])=>{ if(catDe(n)) return; const id=nid(); C.categorias[id]={id,nombre:n,tipo:t,icono:ico,color:col}; P.nuevas.push(n+' ('+t.toLowerCase()+')') });
+  // 2) mover subcategorías (con sus movimientos y recurrentes)
+  const mover=(cv,sv,cn,sn,quieto)=>{ const dest=catDe(cn); if(!dest) return;
+    const ms=movsDe(cv,sv), rs=recsDe(cv,sv), sd=subDe(cv,sv);
+    if(!ms.length&&!rs.length&&!sd){ if(!quieto) P.omit.push(cv+' → '+sv); return }
+    if(k(cv)===k(cn)&&k(sv)===k(sn)) return;
+    const viejoCat=(catDe(cv)||{}).nombre||cv, viejoSub=sd?sd[1].nombre:sv;
+    ms.concat(rs).forEach(m=>{m.categoria=dest.nombre;m.subcategoria=sn});
+    const ya=subDe(cn,sn);
+    if(sd){ if(ya&&ya[0]!==sd[0]) delete C.subcategorias[sd[0]]; else { sd[1].categoria=dest.nombre; sd[1].nombre=sn } }
+    else if(!ya) crearSub(cn,sn);
+    nMov+=ms.length; P.mov.push(`${viejoCat} → ${viejoSub}  ⟶  ${dest.nombre} → ${sn} · ${fmtN(ms.length)}`) };
+  REORG.mover.forEach(a=>mover(...a));
+  // 3) lo que quede en Factura y Mercado
+  REORG.resto.forEach(([cv,cn])=>{ if(!catDe(cv)||!catDe(cn)) return;
+    Object.values(C.subcategorias).filter(s=>k(s.categoria)===k(cv)).forEach(s=>mover(cv,s.nombre,cn,s.nombre,true));
+    const mm=movsDe(cv), ms=mm.concat(recsDe(cv)); if(ms.length){ const cvN=catDe(cv).nombre; ms.forEach(m=>m.categoria=catDe(cn).nombre); P.mov.push(`${cvN} (sin subcategoría)  ⟶  ${catDe(cn).nombre} · ${fmtN(mm.length)}`); nMov+=mm.length } });
+  // 4) Bono, PTU y Aguinaldo pasan a ser subcategorías de Prestaciones
+  REORG.catASub.forEach(([cv,cn,sn])=>{ const cd=catDe(cv), dest=catDe(cn); if(!cd||!dest) return;
+    const ms=movsDe(cv), rs=recsDe(cv); ms.concat(rs).forEach(m=>{m.categoria=dest.nombre;m.subcategoria=sn});
+    Object.entries(C.subcategorias).forEach(([id,s])=>{ if(k(s.categoria)===k(cv)) delete C.subcategorias[id] });
+    crearSub(cn,sn); nMov+=ms.length; P.mov.push(`${cd.nombre} (categoría)  ⟶  ${dest.nombre} → ${sn} · ${fmtN(ms.length)}`) });
+  // 5) renombrar (si el nombre nuevo ya existe, se juntan)
+  REORG.renombrar.forEach(([v,n])=>{ const cd=catDe(v); if(!cd){ if(!catDe(n)) P.omit.push(v); return }
+    const otra=catDe(n);
+    Object.values(C.movimientos).concat(Object.values(C.recurrentes),Object.values(C.presupuestos)).forEach(m=>{ if(k(m.categoria)===k(v)) m.categoria=n });
+    Object.entries(C.subcategorias).forEach(([id,s])=>{ if(k(s.categoria)!==k(v)) return; if(otra&&subDe(n,s.nombre)) delete C.subcategorias[id]; else s.categoria=n });
+    if(otra&&otra!==cd){ Object.keys(C.categorias).forEach(id=>{ if(C.categorias[id]===cd) delete C.categorias[id] }); P.ren.push(cd.nombre+' se junta con '+n) }
+    else { P.ren.push(cd.nombre+' → '+n); cd.nombre=n } });
+  // 6) subcategorías que faltan
+  REORG.subs.forEach(([c,n])=>{ if(catDe(c)) crearSub(c,n,true) });
+  // 7) presupuestos: se juntan los de una misma categoría; los de categorías que desaparecen se quitan
+  const preCat={}; Object.entries(C.presupuestos).forEach(([id,p])=>{ const c=catDe(p.categoria);
+    if(!c||c.tipo!=='Gasto'){ P.pre.push(`Se quita el tope de ${p.categoria} (${fmt(Number(p.monto)||0)}): reparte ese monto entre Servicios, Universidad y Familia`); delete C.presupuestos[id]; return }
+    if(preCat[c.nombre]){ const a=C.presupuestos[preCat[c.nombre]]; a.monto=(Number(a.monto)||0)+(Number(p.monto)||0); delete C.presupuestos[id]; P.pre.push(`El tope de ${p.categoria} se suma al de ${c.nombre}`) }
+    else preCat[c.nombre]=id });
+  // 8) borrar categorías que quedaron vacías (solo las que este plan vació)
+  ['Factura','Mercado'].concat(REORG.catASub.map(x=>x[0])).forEach(v=>{ const cd=catDe(v); if(!cd) return;
+    if(movsDe(v).length||recsDe(v).length||Object.values(C.subcategorias).some(s=>k(s.categoria)===k(v))) { P.omit.push(cd.nombre+' (no quedó vacía, se deja)'); return }
+    Object.keys(C.presupuestos).forEach(id=>{ const p=C.presupuestos[id]; if(k(p.categoria)!==k(v)) return;
+      const dest=k(v)==='mercado'?catDe('Supermercado'):null, pd=dest&&Object.values(C.presupuestos).find(q=>q!==p&&k(q.categoria)===k(dest.nombre));
+      if(dest&&pd){ pd.monto=(Number(pd.monto)||0)+(Number(p.monto)||0); P.pre.push(`El tope de ${cd.nombre} se suma al de ${dest.nombre}`) }
+      else if(dest){ p.categoria=dest.nombre; P.pre.push(`El tope de ${cd.nombre} pasa a ${dest.nombre}`); return }
+      else P.pre.push(`Se quita el tope de ${cd.nombre} (${fmt(Number(p.monto)||0)}): reparte ese monto entre Servicios, Universidad y Familia`);
+      delete C.presupuestos[id] });
+    Object.keys(C.categorias).forEach(id=>{ if(C.categorias[id]===cd) delete C.categorias[id] }); P.bor.push(cd.nombre) });
+  // 9) esencial / opcional
+  Object.entries(REORG.esencial).forEach(([n,v])=>{ const cd=catDe(n); if(!cd||cd.tipo!=='Gasto'||cd.esencial===v) return; cd.esencial=v; P.ese.push(cd.nombre+': '+(v?'Esencial':'Opcional')) });
+  P.nMov=nMov; P.hay=P.nuevas.length+P.mov.length+P.ren.length+P.bor.length+P.ese.length+P.pre.length+P.subsN.length>0;
+  return {R,P} }
+async function revisarReorg(){
+  if(!navigator.onLine) return toast('Necesitas conexión a internet para reorganizar.',5000);
+  if(cola().length) return toast('Hay cambios sin subir a la nube. Espera a tener conexión e inténtalo de nuevo.',5000);
+  let r; try{ syncing(true); r=await respaldoDatos() }catch(e){ syncing(false); return toast('No se pudieron leer tus datos: '+(e.message||e),5000) } syncing(false);
+  const {R,P}=planReorg(r);
+  if(!P.hay) return toast('Tus categorías ya están reorganizadas.',4000);
+  const bloque=(t,xs)=>xs.length?`<div class="reorg-t">${t}</div><ul class="reorg-l">${xs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
+  $('#sheet2Title').textContent='Reorganizar categorías';
+  $('#form2Body').innerHTML=`<p class="small muted" style="margin:0 0 6px">Esto es lo que va a cambiar con tus datos de hoy. Los movimientos, recurrentes y presupuestos se mueven con su categoría. Antes de aplicar se descarga un respaldo completo.</p>`+
+    bloque('Categorías nuevas',P.nuevas)+bloque(`Se mueven · ${fmtN0(P.nMov)} movimientos`,P.mov)+bloque('Se renombran',P.ren)+bloque('Se borran (quedan vacías)',P.bor)+
+    bloque('Subcategorías nuevas',P.subsN)+bloque('Gasto esencial u opcional',P.ese)+bloque('Presupuestos',P.pre)+bloque('No se encontró (se omite)',P.omit)+
+    `<p class="small muted" style="margin:14px 0 0">Después, a mano: las encuestas que estén en Regalo, el celular de tu hijo (hoy en Servicios → Celular) y los topes de presupuesto que se quitaron.</p>`;
+  $('#form2Foot').innerHTML=`<button class="btn pri" id="reorgSi">Descargar respaldo y aplicar</button>`;
+  abrirModal('sheet2');
+  $('#reorgSi').onclick=async()=>{ const b=$('#reorgSi'); b.disabled=true;
+    try{ const ok=await guardarArchivo('bolsillo-antes-de-reorganizar-'+(D.hoy||hoyLocal())+'.json',JSON.stringify(r),'application/json','Copia de tus datos antes de reorganizar');
+      if(!ok){ b.disabled=false; return toast('No se aplicó: no se guardó el respaldo.',5000) } }
+    catch(e){ b.disabled=false; return toast('No se aplicó: no se pudo guardar el respaldo ('+(e.message||e)+').',5000) }
+    syncing(true); toast('Reorganizando…',60000);
+    try{ await escribirRespaldo(R);
+      const d=await fbGetData(); Object.assign(D,d); normalizar(); MR=null; store.set(CACHE_KEY,D); cerrarModal('sheet2'); render();
+      toast('Categorías reorganizadas · '+fmtN0(P.nMov)+' movimientos movidos',5000) }
+    catch(e){ b.disabled=false; toast('No se pudo reorganizar: '+(e.message||e)+'. Tus datos se pueden recuperar con el respaldo.',7000) }
+    syncing(false) } }
+const fmtN0=n=>Number(n).toLocaleString('es-MX');
 
 function formCat(tipo,o){
   o=o||{}; const nuevo=o.id===undefined||o.id===null||o.id==='';
@@ -2963,7 +3080,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='144';
+const APP_VER='145';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
