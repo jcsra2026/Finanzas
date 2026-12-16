@@ -303,6 +303,7 @@ body.compacta details.cat-block summary{padding:7px 0}
 body.sin-ico .cav{display:none}
 svg.chart{width:100%;height:auto;stroke:none;fill:none;display:block;margin:4px 0}
 
+.reorg-t{font-weight:700;margin:14px 0 4px;font-size:calc(13px*var(--fs));color:var(--muted);text-transform:uppercase;letter-spacing:.04em}.reorg-l{margin:0;padding-left:18px}.reorg-l li{margin:3px 0;line-height:1.35}
 .ec-sel{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 8px}.ec-f{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 2px}.ec-f>.num{text-align:right}.ec-tot{border-top:1px solid var(--line);margin-top:4px;padding-top:8px}
 .col .stack{display:flex;flex-direction:column-reverse;width:60%;max-width:26px;border-radius:5px 5px 2px 2px;overflow:hidden;min-height:2px}
 .col .stack i{display:block;min-height:1px}
@@ -2057,6 +2058,7 @@ function rAjustes(){
     <div class="set-item"><div class="mid">Exportar movimientos (CSV para Excel)</div><button class="tiny-btn" id="exp">Descargar</button></div>
     <div class="set-item"><div class="mid">Respaldo completo<div class="small muted">Movimientos, cuentas, categorías, presupuestos, recurrentes y ajustes. Sirve para restaurar.</div></div><button class="tiny-btn" id="respBtn">Descargar</button></div>
     <div class="set-item"><div class="mid">Restaurar respaldo<div class="small muted">Reemplaza tus datos por los de un respaldo.</div></div><button class="tiny-btn" id="restBtn">Elegir</button></div>
+    <div class="set-item" id="reorgRow"><div class="mid">Reorganizar Transporte y viáticos<div class="small muted">Una sola vez: pasa Trabajo a Transporte y Comida fuera con la etiqueta Viáticos. Antes te muestra los cambios y descarga un respaldo.</div></div><button class="tiny-btn" id="reorgBtn">Revisar</button></div>
     <div class="set-item"><div class="mid">Movimientos pendientes de sincronizar</div><b>${cola().length}</b></div>
     <div class="set-item"><div class="mid small muted">${D.mov.length.toLocaleString('es-MX')} movimientos</div></div>
     <div class="set-item"><div class="mid">Tu cuenta<div class="small muted">${esc(FB_AUTH.currentUser?FB_AUTH.currentUser.email:'—')}</div></div><button class="tiny-btn" id="cfgEd">Cerrar sesión</button></div>
@@ -2086,7 +2088,7 @@ function rAjustes(){
   el.querySelectorAll('[data-ns]').forEach(b=>b.onclick=()=>formCat('sub',{cat:b.dataset.ns}));
   el.querySelector('#nm').onclick=()=>formCat('met',{tipo:'Débito',inicial:0});
   el.querySelector('#exp').onclick=exportar;
-  el.querySelector('#respBtn').onclick=descargarRespaldo; el.querySelector('#restBtn').onclick=restaurarRespaldo;
+  el.querySelector('#respBtn').onclick=descargarRespaldo; el.querySelector('#restBtn').onclick=restaurarRespaldo; el.querySelector('#reorgBtn').onclick=revisarReorg;
   el.querySelector('#cfgEd').onclick=async()=>{ if(!(await confirmar('¿Cerrar sesión en este dispositivo?','Cerrar sesión','pri'))) return; await fbSalir(); mostrarSetup(); };
   el.querySelector('#edPre').onclick=formPresupuestos;
   el.querySelector('#candSw').onchange=e=>cambiarCandado(e.target.checked);
@@ -2176,6 +2178,90 @@ async function escribirRespaldo(r){   // cada documento con su mismo id: restaur
   for(let i=0;i<ops.length;i+=400){ const b=writeBatch(FB_DB); ops.slice(i,i+400).forEach(f=>f(b)); await b.commit() } }
 
 
+// ===== v149 (temporal, se quita en la siguiente versión): reorganizar Transporte y viáticos (acordado con Juan Carlos el 16 dic 2026) =====
+// Trabajo → Traslados (con etiqueta ADO/Taxi/Didi/Indrive) pasa a Transporte → Autobús/Taxi/Didi/Indrive; Trabajo → Comida pasa a Comida fuera → Comida en la calle;
+// todo lo de Trabajo lleva la etiqueta Viáticos, igual que los ingresos de Viáticos; se crea Viajes (Hospedaje, Otros); se borra Trabajo y su presupuesto;
+// se quitan las etiquetas ADO, Taxi, Didi, Indrive, Avión e Ipsos (ya las dice la subcategoría). Universidad no se toca.
+const REORG={ etq:'Viáticos', quitar:['ado','taxi','didi','indrive','avion','ipsos'],
+  trasl:{ado:'Autobús',taxi:'Taxi',didi:'Didi',indrive:'Indrive',avion:'Avión'},
+  viajes:{nombre:'Viajes',tipo:'Gasto',icono:'luggage',color:'#0891B2',esencial:false,subs:['Hospedaje','Otros']} };
+function planReorg(r0){
+  const R=JSON.parse(JSON.stringify(r0)), C=R.colecciones, k=x=>sinAcento(String(x||'')).trim();
+  const P={mov:{},nViat:0,quit:{},nueva:false,subsN:[],bor:[],pre:[],omit:[],hay:false};
+  const cats=()=>Object.values(C.categorias||{}), catDe=(n,t)=>cats().find(c=>k(c.nombre)===k(n)&&(!t||c.tipo===t));
+  const subDe=(cat,n)=>Object.values(C.subcategorias||{}).find(x=>k(x.categoria)===k(cat)&&k(x.nombre)===k(n));
+  const nuevoId=c=>doc(uc(c)).id;
+  const asegSub=(cat,n)=>{ const s=subDe(cat,n); if(s) return s.nombre; (C.subcategorias=C.subcategorias||{})[nuevoId('subcategorias')]={nombre:n,categoria:cat}; P.subsN.push(cat+' → '+n); P.hay=true; return n };
+  const trab=catDe('Trabajo','Gasto'), trans=catDe('Transporte','Gasto'), cfuera=catDe('Comida fuera','Gasto'), viat=catDe('Viáticos','Ingreso');
+  let viajes=catDe('Viajes','Gasto');
+  const conEtq=(l,add)=>{ const r=[]; (Array.isArray(l)?l:[]).forEach(t=>{ if(!REORG.quitar.includes(k(t))&&!r.includes(t)) r.push(t) }); if(add&&!r.some(t=>k(t)===k(add))) r.push(add); return r };
+  const ponEtq=(m,l)=>{ if(l.length) m.etiquetas=l; else delete m.etiquetas };
+  const cuenta=(txt)=>{ P.mov[txt]=(P.mov[txt]||0)+1; P.hay=true };
+  Object.values(C.movimientos||{}).forEach(m=>(Array.isArray(m.etiquetas)?m.etiquetas:[]).forEach(t=>{ if(REORG.quitar.includes(k(t))){ P.quit[t]=(P.quit[t]||0)+1; P.hay=true } }));
+  if(trab){
+    if(!trans) P.omit.push('No encontré la categoría Transporte: los traslados no se movieron.');
+    if(!cfuera) P.omit.push('No encontré la categoría Comida fuera: la comida de Trabajo no se movió.');
+    if(!viajes){ const id=nuevoId('categorias'); const v=REORG.viajes; C.categorias[id]={nombre:v.nombre,tipo:v.tipo,icono:v.icono,color:v.color,esencial:v.esencial}; viajes=C.categorias[id]; P.nueva=true; P.hay=true }
+    REORG.viajes.subs.forEach(n=>asegSub(viajes.nombre,n));
+    for(const col of ['movimientos','recurrentes']) Object.values(C[col]||{}).forEach(m=>{
+      if(k(m.categoria)!==k(trab.nombre)||m.tipo==='Transferencia') return;
+      const s=k(m.subcategoria), et=Array.isArray(m.etiquetas)?m.etiquetas:[];
+      let cat=null, sub='', txt='';
+      if(s==='traslados'&&trans){ const t=et.find(x=>REORG.trasl[k(x)]); sub=t?asegSub(trans.nombre,REORG.trasl[k(t)]):''; cat=trans.nombre;
+        txt=`Traslados${t?' · '+t:' sin etiqueta'}  ⟶  ${cat}${sub?' → '+sub:''}`; if(!t&&col==='movimientos') P.omit.push('Hay traslados sin etiqueta de transporte: quedan en Transporte sin subcategoría.') }
+      else if(s==='comida'&&cfuera){ cat=cfuera.nombre; sub=asegSub(cat,'Comida en la calle'); txt=`Comida  ⟶  ${cat} → ${sub}` }
+      else if(s!=='traslados'&&s!=='comida'){ cat=viajes.nombre; sub=s==='hospedaje'?'Hospedaje':'Otros'; txt=`${m.subcategoria||'Sin subcategoría'}  ⟶  ${cat} → ${sub}` }
+      if(!cat) return;
+      m.categoria=cat; m.subcategoria=sub; ponEtq(m,conEtq(et,REORG.etq));
+      if(col==='movimientos') cuenta(txt) });
+  }
+  // etiquetas que ya dice la subcategoría y la etiqueta Viáticos en los ingresos de Viáticos
+  Object.values(C.movimientos||{}).forEach(m=>{
+    const et=Array.isArray(m.etiquetas)?m.etiquetas:[];
+    let nl=conEtq(et,null);
+    if(viat&&m.tipo==='Ingreso'&&k(m.categoria)===k(viat.nombre)&&!nl.some(t=>k(t)===k(REORG.etq))){ nl=conEtq(nl,REORG.etq); P.nViat++; P.hay=true }
+    if(et.length||nl.length) ponEtq(m,nl) });
+  try{ const l=JSON.parse((R.config||{}).etiquetas||'[]'); if(Array.isArray(l)){ const n=l.filter(t=>!REORG.quitar.includes(k(t))); if(n.length!==l.length){ R.config.etiquetas=JSON.stringify(n); P.hay=true } } }catch(e){}
+  if(trab){
+    Object.entries(C.presupuestos||{}).forEach(([id,p])=>{ if(k(p.categoria)===k(trab.nombre)){ P.pre.push(`Se quita el presupuesto de ${trab.nombre} (${fmt(Number(p.monto)||0)})`); delete C.presupuestos[id]; P.hay=true } });
+    const usada=['movimientos','recurrentes'].some(c=>Object.values(C[c]||{}).some(m=>k(m.categoria)===k(trab.nombre)));
+    if(usada) P.omit.push(`${trab.nombre} todavía tiene movimientos: no se borró.`);
+    else { Object.entries(C.subcategorias||{}).forEach(([id,x])=>{ if(k(x.categoria)===k(trab.nombre)) delete C.subcategorias[id] });
+      Object.entries(C.categorias).forEach(([id,c])=>{ if(c===trab) delete C.categorias[id] }); P.bor.push(trab.nombre); P.hay=true }
+  }
+  P.omit=[...new Set(P.omit)];
+  return {R,P};
+}
+async function revisarReorg(){
+  if(!navigator.onLine) return toast('Necesitas conexión a internet.',5000);
+  if(cola().length) return toast('Hay cambios sin subir a la nube. Espera a tener conexión e inténtalo de nuevo.',5000);
+  let r; try{ r=await respaldoDatos() }catch(e){ return toast('No se pudieron leer tus datos: '+(e.message||e),5000) }
+  const {R,P}=planReorg(r);
+  if(!P.hay) return toast('Transporte y viáticos ya están reorganizados.',4000);
+  const li=a=>`<ul class="reorg-l">${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`, nMov=Object.values(P.mov).reduce((a,b)=>a+b,0);
+  const bl=[];
+  if(nMov) bl.push(`<div class="reorg-t">Movimientos de Trabajo · con etiqueta ${REORG.etq}</div>`+li(Object.entries(P.mov).map(([t,n])=>`${t} · ${n} ${n===1?'movimiento':'movimientos'}`)));
+  if(P.nViat) bl.push(`<div class="reorg-t">Ingresos de Viáticos</div>`+li([`Se les pone la etiqueta ${REORG.etq} · ${P.nViat} ${P.nViat===1?'movimiento':'movimientos'}`]));
+  if(P.nueva||P.subsN.length) bl.push(`<div class="reorg-t">Se crean</div>`+li([...(P.nueva?['Categoría Viajes (opcional)']:[]),...P.subsN]));
+  const q=Object.entries(P.quit); if(q.length) bl.push(`<div class="reorg-t">Etiquetas que se quitan</div>`+li(q.map(([t,n])=>`${t} · ${n}`)));
+  if(P.bor.length||P.pre.length) bl.push(`<div class="reorg-t">Se borra</div>`+li([...P.bor.map(c=>'Categoría '+c),...P.pre]));
+  if(P.omit.length) bl.push(`<div class="reorg-t">Revisa</div>`+li(P.omit));
+  $('#sheet2Title').textContent='Reorganizar Transporte y viáticos';
+  $('#form2Body').innerHTML=bl.join('')+`<p class="small muted" style="margin-top:16px">Universidad no cambia. Al aplicar se descarga primero un respaldo; si algo no te gusta, lo restauras en Ajustes → Datos.</p>`;
+  $('#form2Foot').innerHTML=`<button class="btn pri" id="reorgSi">Descargar respaldo y aplicar</button>`;
+  const del=$('#sheet2Del'); if(del) del.hidden=true;
+  abrirModal('sheet2');
+  $('#reorgSi').onclick=async()=>{
+    $('#reorgSi').disabled=true;
+    try{ const ok=await guardarArchivo('bolsillo-antes-de-reorganizar-transporte-'+(D.hoy||hoyLocal())+'.json',JSON.stringify(r),'application/json','Copia de tus datos antes de reorganizar');
+      if(!ok){ $('#reorgSi').disabled=false; return toast('Cancelado: no se guardó el respaldo.',5000) } }
+    catch(e){ $('#reorgSi').disabled=false; return toast('Cancelado: no se pudo guardar el respaldo ('+(e.message||e)+').',5000) }
+    syncing(true); toast('Reorganizando…',60000);
+    try{ await escribirRespaldo(R); const d=await fbGetData(); Object.assign(D,d); normalizar(); MR=null; store.set(CACHE_KEY,D); cerrarModal('sheet2'); render();
+      toast('Listo · '+nMov+' movimientos movidos',4000) }
+    catch(e){ toast('No se pudo aplicar: '+(e.message||e),6000); $('#reorgSi').disabled=false }
+    syncing(false) };
+}
 function formCat(tipo,o){
   o=o||{}; const nuevo=o.id===undefined||o.id===null||o.id==='';
   const CV={tipo:o.tipo||'Gasto',cat:o.cat||''};
@@ -3065,7 +3151,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='148';
+const APP_VER='149';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
