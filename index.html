@@ -1667,18 +1667,18 @@ function ngaHTML(f,desde,hasta,n){
 }
 function formMetasNGA(){
   $('#sheet2Title').textContent='Metas de tu ingreso';
-  let {A,G}=metasNGA();
-  const pintar=()=>{const N=Math.max(0,100-A-G);$('#form2Body').innerHTML=`<p class="small muted" style="margin:0 0 10px">Qué parte de tu ingreso quieres para gustos y para ahorro. Lo que queda es para necesidades.</p>
-    <div class="lbl">Gustos</div><div class="chips wrap">${[5,10,15,20,25,30].map(v=>`<button class="chip ${G===v?'on':''}" data-mg="${v}">${v}%</button>`).join('')}</div>
-    <div class="lbl" style="margin-top:12px">Ahorro</div><div class="chips wrap">${[5,10,15,20,25,30].map(v=>`<button class="chip ${A===v?'on':''}" data-mah="${v}">${v}%</button>`).join('')}</div>
-    <div style="margin-top:14px">Necesidades: <b>hasta ${N}%</b></div>`;
-    $('#form2Body').querySelectorAll('[data-mg]').forEach(b=>b.onclick=()=>{G=+b.dataset.mg;pintar()});
-    $('#form2Body').querySelectorAll('[data-mah]').forEach(b=>b.onclick=()=>{A=+b.dataset.mah;pintar()})};
-  pintar();
+  const v=metasNGA(); let N=v.N,G=v.G,A=v.A;
+  const fila=(k,l,x)=>`<div class="set-item"><div class="mid">${l}</div><button class="icon-btn" data-mn="${k}" data-d="-5" aria-label="Bajar ${l}"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><b class="num" style="min-width:52px;text-align:center">${x}%</b><button class="icon-btn" data-mn="${k}" data-d="5" aria-label="Subir ${l}"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>`;
+  const pintar=()=>{const t=N+G+A;$('#form2Body').innerHTML=`<p class="small muted" style="margin:0 0 6px">Qué parte de tu ingreso quieres para cada cosa. Deben sumar 100%.</p>
+    ${fila('N','Necesidades',N)}${fila('G','Gustos',G)}${fila('A','Ahorro',A)}
+    <div style="margin-top:10px" class="${t===100?'muted':'gas'}">Suman <b>${t}%</b>${t===100?'':t>100?' · baja '+(t-100)+'%':' · faltan '+(100-t)+'%'}</div>`;
+    $('#form2Body').querySelectorAll('[data-mn]').forEach(b=>b.onclick=()=>{const d=+b.dataset.d,k=b.dataset.mn,lim=x=>Math.max(0,Math.min(100,x+d));if(k==='N')N=lim(N);else if(k==='G')G=lim(G);else A=lim(A);pintar()});
+    const sv=$('#mgSave'); if(sv) sv.disabled=t!==100};
   $('#form2Foot').innerHTML=`<button class="btn pri" id="mgSave">Guardar metas</button>`;
+  pintar();
   abrirModal('sheet2');
-  $('#mgSave').onclick=async()=>{ $('#mgSave').disabled=true; syncing(true);
-    try{ await api('guardarConfig','meta_gustos',G); await api('guardarConfig','meta_ahorro',A); D.cfg.meta_gustos=G; D.cfg.meta_ahorro=A; store.set(CACHE_KEY,D); cerrarModal('sheet2'); render(); toast('Metas: '+Math.max(0,100-A-G)+' / '+G+' / '+A) }
+  $('#mgSave').onclick=async()=>{ if(N+G+A!==100) return; $('#mgSave').disabled=true; syncing(true);
+    try{ await api('guardarConfig','meta_gustos',G); await api('guardarConfig','meta_ahorro',A); D.cfg.meta_gustos=G; D.cfg.meta_ahorro=A; store.set(CACHE_KEY,D); cerrarModal('sheet2'); render(); toast('Metas: '+N+' / '+G+' / '+A) }
     catch(e){ toast('Error: '+(e.message||e)); $('#mgSave').disabled=false }
     syncing(false) };
 }
@@ -2116,6 +2116,7 @@ function rAjustes(){
       <button class="icon-btn" data-lay-dn="${i}" ${i===arr.length-1?'disabled style="opacity:.25"':''} aria-label="Bajar"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>`).join('')}
   </div>
   <div class="card"><h2>${AJ_ESE}</h2><div class="small muted" style="margin:-4px 0 6px">Necesidad es lo que seguirías pagando aunque te quedaras sin ingresos (casa, súper, servicios, salud, transporte). Lo demás es gusto.</div>
+    ${(()=>{const M=metasNGA();return `<div class="set-item"><div class="mid"><div>Metas de tu ingreso</div><div class="small muted">Necesidades ${M.N}% · Gustos ${M.G}% · Ahorro ${M.A}%</div></div><button class="tiny-btn" id="ajMetasNGA">Cambiar</button></div>`})()}
     ${D.cat.filter(c=>c.tipo==='Gasto').map(c=>{const col=color(c.nombre);return `<div class="set-item ese-row"><div class="av" style="${tinte(col)}">${icoCat(c.nombre)}</div><div class="mid">${esc(c.nombre)}</div><div class="ese-seg">${[[1,'Necesidad'],[0,'Gusto']].map(([v,l])=>`<button class="chip ${c.ese===v?'on':''}" data-ese="${esc(c.id)}" data-v="${v}">${l}</button>`).join('')}</div></div>`}).join('')}</div>
   <div class="card"><h2>Categorías de gasto</h2>${bloqueTipo('Gasto')}<button class="tiny-btn" data-nc="Gasto" style="margin-top:8px">+ Nueva categoría de gasto</button></div>
   <div class="card"><h2>Categorías de ingreso</h2>${bloqueTipo('Ingreso')}<button class="tiny-btn" data-nc="Ingreso" style="margin-top:8px">+ Nueva categoría de ingreso</button></div>
@@ -2144,6 +2145,7 @@ function rAjustes(){
   detallesSuaves(el);
   el.querySelectorAll('[data-ec]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();formCat('cat',D.cat.find(c=>String(c.id)===b.dataset.ec))});
   el.querySelectorAll('[data-es]').forEach(b=>b.onclick=()=>formCat('sub',D.sub.find(s=>String(s.id)===b.dataset.es)));
+  const amg=el.querySelector('#ajMetasNGA'); if(amg) amg.onclick=formMetasNGA;
   el.querySelectorAll('[data-ese]').forEach(b=>b.onclick=async()=>{const c=D.cat.find(x=>String(x.id)===b.dataset.ese); if(!c) return; const v=+b.dataset.v; if(c.ese===v) return;
     c.ese=v; store.set(CACHE_KEY,D); b.parentNode.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===b));
     const sm=[...el.querySelectorAll('details.aj')].find(d=>d.querySelector('h2').textContent.trim()===AJ_ESE);
@@ -3137,7 +3139,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='152';
+const APP_VER='153';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
