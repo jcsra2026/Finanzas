@@ -452,6 +452,8 @@ details.cat-block .subs{padding:0 0 10px 48px}
 .ese-row .mid{flex:1;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ese-seg{display:flex;gap:6px;flex:none}.ese-seg .chip{padding:6px 11px;font-size:calc(13px*var(--fs))}
 .ese-bar{display:flex;height:14px;border-radius:5px;overflow:hidden;gap:2px;margin:4px 0 10px}.ese-bar i{display:block;min-width:3px}
 .ese-ley{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}.ese-ley>div{display:flex;flex-direction:column;gap:1px}.ese-ley span{font-size:calc(12px*var(--fs));color:var(--muted)}.ese-ley span i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}.ese-ley b{font-weight:700}.ese-ley small{font-size:calc(12px*var(--fs))}
+.nga-bar{position:relative;height:14px;margin:8px 0 10px}.nga-bar>div{display:flex;gap:2px;height:100%;border-radius:5px;overflow:hidden}.nga-bar>div i{display:block;min-width:3px}.nga-t{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--ink);opacity:.55;border-radius:1px}
+.nga-ley small{font-size:calc(12px*var(--fs))}.nga-sub{margin:14px 0 2px;font-size:calc(11px*var(--fs));font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.nga-l{padding:7px 0;border-top:1px solid var(--line);font-size:calc(14px*var(--fs))}
 .rep-sub{font-size:calc(12px*var(--fs));font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:14px 0 2px}.rep-sub small{display:block;text-transform:none;letter-spacing:0;font-weight:500}
 .mes-res .mes-l{padding:7px 0;border-top:1px solid var(--line);font-size:calc(14px*var(--fs))}.mes-res .mes-l:first-of-type{border-top:0;padding-top:0;font-weight:700}
 </style>
@@ -1064,7 +1066,7 @@ function fechaTarjeta(e){
 function mejorOrigenPara(card){const u=uso(x=>x.t==='Transferencia'&&x.d===card,'o',365);return Object.keys(u).sort((a,b)=>u[b]-u[a])[0]||''}
 function promedioGasto(cat,n=3){const hoyM=(D.hoy||hoyLocal()).slice(0,7);let t=0;for(let i=1;i<=n;i++){const m=mesAdd(hoyM,-i);t+=movsR().filter(x=>x.t==='Gasto'&&x.c===cat&&enMes(x,m)).reduce((a,x)=>a+x.m,0)}return t/n}
 function esencial(c){const k=D.cat.find(x=>x.nombre===c&&x.tipo==='Gasto');return k?k.ese:null}   // 1 esencial · 0 opcional · null sin clasificar
-const AJ_ESE='Gasto esencial u opcional';
+const AJ_ESE='Necesidad o gusto';
 function irEsenciales(){ S.ajOpen=S.ajOpen||{}; S.ajOpen[AJ_ESE]=true; ir('ajustes'); setTimeout(()=>{const d=[...document.querySelectorAll('#v-ajustes details.aj')].find(x=>x.querySelector('h2').textContent.trim()===AJ_ESE); if(d) d.scrollIntoView({block:'start',behavior:'smooth'})},80) }
 function tipoMetodo(n){const m=D.met.find(x=>x.nombre===n);return m?m.tipo:'Débito'}
 function enMes(x,ym){return x.f.slice(0,7)===ym}
@@ -1548,10 +1550,11 @@ function rResumen(el){
   <div class="legend"><span><i style="background:var(--ing)"></i>Ingresos</span><span><i style="background:var(--gas)"></i>Gastos</span></div></div>
   <div class="card"><h2>Gastos por categoría</h2>${gc.length?barras(conSubs(gc,'Gasto'),gc[0][1],k=>color(k),true,gas):'<div class="muted small">Sin gastos.</div>'}</div>
   <div class="card"><h2>Ingresos por categoría</h2>${ic.length?barras(conSubs(ic,'Ingreso'),ic[0][1],'var(--ing)',true,ing):'<div class="muted small">Sin ingresos.</div>'}</div>
-  ${eseHTML(f)}${repetidosHTML()}
+  ${ngaHTML(f,desde,hasta,nMeses)}${repetidosHTML()}
   <div class="card"><h2>Gastos por método de pago</h2>${pmL.length?barras(pmL,pmL[0][1],k=>colorMet(k)):'<div class="muted small">Sin gastos.</div>'}</div>`;
   if(S.rep==='mes') bindMonth(el);
   const ge2=el.querySelector('#goEse2'); if(ge2) ge2.onclick=irEsenciales;
+  const mg=el.querySelector('#edNGA'); if(mg) mg.onclick=formMetasNGA;
   bindRepetidos(el);
   el.querySelectorAll('[data-r]').forEach(c=>c.onclick=()=>{S.rep=c.dataset.r;rReportes()});
   el.querySelectorAll('.card').forEach((card,i)=>card.querySelectorAll(':scope > .bar-row[data-k]').forEach(r=>r.onclick=()=>{
@@ -1613,13 +1616,71 @@ function resumenMesHTML(){
   return `<div class="card mes-res"><h2 style="display:flex;justify-content:space-between;align-items:center"><span>${esc(r.titulo)}</span><button class="icon-btn" id="mesResX" aria-label="Cerrar" style="margin:-10px -8px"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></h2>${r.L.map(l=>`<div class="mes-l">${esc(l)}</div>`).join('')}</div>`;
 }
 
-function eseHTML(f){
-  const g=f.filter(x=>x.t==='Gasto'); if(!g.length||!D.cat.some(c=>c.tipo==='Gasto'&&c.ese!=null)) return '';
-  const t={1:0,0:0,n:0}; g.forEach(x=>{const e=esencial(x.c); t[e==null?'n':e]+=x.m}); const tot=t[1]+t[0]+t.n;
-  const seg=[[t[1],'var(--acc)','Esencial'],[t[0],'color-mix(in srgb,var(--acc) 35%,var(--line))','Opcional'],[t.n,'var(--line)','Sin clasificar']].filter(x=>x[0]>0);
-  return `<div class="card"><h2>Esencial y opcional</h2><div class="ese-bar">${seg.map(([v,c])=>`<i style="flex:${v};background:${c}"></i>`).join('')}</div>
-    <div class="ese-ley">${seg.map(([v,c,l])=>`<div><span><i style="background:${c}"></i>${l}</span><b class="num">${fmt0(v)}</b><small class="muted">${(v/tot*100).toFixed(0)}%</small></div>`).join('')}</div>
-    ${t.n?`<button class="tiny-btn" id="goEse2" style="margin-top:6px">Clasificar categorías</button>`:''}</div>`;
+/* ---- Necesidades · Gustos · Ahorro (v152): % del ingreso contra metas, y cómo mejorar ---- */
+function metasNGA(){ const num=(v,d)=>v==null||v===''?d:(Number(v)||0); const A=num(D.cfg.meta_ahorro,10), G=num(D.cfg.meta_gustos,10); return {A,G,N:Math.max(0,100-A-G)} }
+function ngaCalc(l){ const np=etqNoPre(); let I=0,N=0,G=0,S=0,fuera=0,vi=0; const cat={};
+  l.forEach(x=>{ if(x.t==='Ingreso'){ I+=x.m; if(np.length&&((x.e||[]).some(t=>np.includes(t))||np.some(t=>mismaEtq(t,x.c)))) vi+=x.m }
+    else if(x.t==='Gasto'){ if(fueraPre(x)){ fuera+=x.m; return } const e=esencial(x.c); if(e===1)N+=x.m; else if(e===0)G+=x.m; else S+=x.m; cat[x.c]=(cat[x.c]||0)+x.m } });
+  const In=I-fuera; return {I:In,N,G,S,A:In-N-G-S,fuera,sobra:vi-fuera,cat} }
+function ngaHTML(f,desde,hasta,n){
+  const hm=(D.hoy||hoyLocal()).slice(0,7), sinCurso=n>1&&hasta>=hm;
+  if(sinCurso){ f=f.filter(x=>x.f.slice(0,7)<hm); n--; }   // varios meses: sin el mes en curso (sus % aún no son reales)
+  if(!f.some(x=>x.t==='Gasto')) return '';
+  const r=ngaCalc(f), M=metasNGA(), enCurso=n===1&&desde===hm;
+  const btn=`<button class="tiny-btn" id="edNGA" style="text-transform:none;letter-spacing:0">Metas</button>`;
+  const tit=`<h2 style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Necesidades · Gustos · Ahorro</span>${btn}</h2>`;
+  if(r.I<=0) return `<div class="card">${tit}<div class="small muted">Aún no registras ingresos en este periodo.</div></div>`;
+  const pm=n>1?'/mes':'', av=v=>fmt0(v/n), pc=v=>Math.round(v/r.I*100), base=Math.max(r.I,r.N+r.G+r.S);
+  const cG='color-mix(in srgb,var(--acc) 35%,var(--line))';
+  const seg=[[r.N,'var(--acc)'],[r.G,cG],[r.S,'var(--line)']].concat(r.A>0?[[r.A,'var(--ing)']]:[]).filter(x=>x[0]>0);
+  const raya=(p,c)=>`<i class="nga-t" style="left:${Math.min(99.6,p)}%;${c?'background:var(--gas);opacity:1;top:-6px;bottom:-6px':''}"></i>`;
+  const marcas=(M.N<100?raya(M.N*r.I/100/base*100):'')+(M.N+M.G<100?raya((M.N+M.G)*r.I/100/base*100):'')+(r.A<0?raya(r.I/base*100,1):'');
+  const ok=(k,v)=>k==='A'?pc(v)>=M.A:pc(v)<=M[k];
+  const ley=[['N','Necesidades',r.N,'var(--acc)'],['G','Gustos',r.G,cG],['A','Ahorro',r.A,r.A>0?'var(--ing)':'var(--gas)']];
+  if(r.S>0) ley.splice(2,0,['S','Sin clasificar',r.S,'var(--line)']);
+  // cómo mejorar
+  const L=[], pA=r.A/r.I*100;
+  if(enCurso) L.push('Mes en curso: los porcentajes cambian conforme registras ingresos y gastos.');
+  else if(M.A>0) L.push(pA<M.A?`Para ahorrar el ${M.A}% te faltan <b>${fmt0((M.A/100*r.I-r.A)/n)} ${n>1?'al mes':'este mes'}</b>.`:`<span class="ing">✓</span> Ahorraste ${pc(r.A)}%: cumples tu meta de ${M.A}%.`);
+  const meses=[...new Set(f.map(x=>x.f.slice(0,7)))], raros=[];
+  if(!enCurso) meses.forEach(m=>{ const a=f.filter(x=>enMes(x,m)), Im=ngaCalc(a).I; if(Im>0) a.forEach(x=>{ if(x.t==='Gasto'&&!fueraPre(x)&&x.m>=0.2*Im) raros.push({x,m}) }) });
+  raros.sort((p,q)=>q.x.m-p.x.m);
+  if(raros.length){ const g=raros[0].x, nom=esc((g.n||'').trim()||g.s||g.c), tot=raros.reduce((a,o)=>a+o.x.m,0), pS=Math.round((r.A+tot)/r.I*100), mm=n>1?' ('+mesCorto(raros[0].m).toLowerCase()+')':'';
+    L.push(raros.length===1?`Gasto fuera de lo normal: <b>${nom} ${fmt0(g.m)}</b>${mm}. Sin él, ${n>1?'tu ahorro habría sido':'ahorrabas'} <b>${pS}%</b>.`
+      :`${raros.length} gastos fuera de lo normal; el mayor, <b>${nom} ${fmt0(g.m)}</b>${mm}. Sin ellos, ${n>1?'tu ahorro habría sido':'ahorrabas'} <b>${pS}%</b>.`) }
+  const mayor=e=>Object.entries(r.cat).filter(([c])=>esencial(c)===e).sort((p,q)=>q[1]-p[1])[0];
+  if(enCurso){}
+  else if(pc(r.G)>M.G){ const c=mayor(0); L.push(`Gustos pasa la meta por ${fmt0((r.G-M.G/100*r.I)/n)}${pm}.`+(c?` El mayor es <b>${esc(c[0])}</b>: ${av(c[1])}${pm}.`:'')) }
+  else if(pc(r.N)>M.N){ const c=mayor(1); L.push(`Necesidades pasa la meta por ${fmt0((r.N-M.N/100*r.I)/n)}${pm}.`+(c?` La mayor es <b>${esc(c[0])}</b>: ${av(c[1])}${pm}.`:'')) }
+  const ult=[];for(let k=1;k<=12;k++){const m=mesAdd(hm,-k);const q=ngaCalc(movsR().filter(x=>enMes(x,m)));if(q.I>0)ult.push([m,q.A/q.I*100])}
+  const mej=ult.sort((p,q)=>q[1]-p[1])[0];
+  if(mej&&mej[1]>0&&!(n===1&&mej[0]===desde)) L.push(`Tu mejor mes fue ${MESES[+mej[0].slice(5)-1].toLowerCase()}: ahorraste <b>${Math.round(mej[1])}%</b>.`);
+  const np=etqNoPre(), etq=np.length===1?np[0].toLowerCase():'etiquetas fuera de presupuesto';
+  const nota=!np.length?'':r.sobra>0.005?`<div class="nota-pre" style="margin-top:8px">El ingreso incluye ${fmt0(r.sobra/n)}${pm} que te sobró de ${esc(etq)}</div>`:notaPreHTML(r.fuera,'margin-top:8px');
+  return `<div class="card nga">${tit}
+    <div class="small muted" style="margin:-4px 0 8px">${n>1?'Promedio de '+n+' meses'+(sinCurso?' cerrados':'')+' · ingreso '+fmt0(r.I/n)+'/mes':'Ingreso '+fmt0(r.I)+(enCurso?' · mes en curso':'')}</div>
+    <div class="nga-bar"><div>${seg.map(([v,c])=>`<i style="flex:${v};background:${c}"></i>`).join('')}</div>${marcas}</div>
+    <div class="ese-ley nga-ley" style="grid-template-columns:repeat(${ley.length},1fr)">${ley.map(([k,l,v,c])=>`<div><span><i style="background:${c}"></i>${l}</span><b class="num">${fmt0(v/n)}</b>${k==='S'?`<small class="muted">${pc(v)}%</small><button class="tiny-btn" id="goEse2" style="margin-top:4px;align-self:flex-start">Clasificar</button>`:`<small class="${ok(k,v)?'ing':'gas'}" style="font-weight:700">${pc(v)}%</small><small class="muted">meta ${M[k]}%</small>`}</div>`).join('')}</div>
+    ${r.A<0?`<div class="small muted" style="margin-top:6px">La raya roja marca tu ingreso: gastaste ${fmt0(-r.A/n)}${pm} más.</div>`:''}
+    ${L.length?`<div class="nga-sub">Cómo mejorar</div>${L.slice(0,3).map(l=>`<div class="nga-l">${l}</div>`).join('')}`:''}
+    ${nota}</div>`;
+}
+function formMetasNGA(){
+  $('#sheet2Title').textContent='Metas de tu ingreso';
+  let {A,G}=metasNGA();
+  const pintar=()=>{const N=Math.max(0,100-A-G);$('#form2Body').innerHTML=`<p class="small muted" style="margin:0 0 10px">Qué parte de tu ingreso quieres para gustos y para ahorro. Lo que queda es para necesidades.</p>
+    <div class="lbl">Gustos</div><div class="chips wrap">${[5,10,15,20,25,30].map(v=>`<button class="chip ${G===v?'on':''}" data-mg="${v}">${v}%</button>`).join('')}</div>
+    <div class="lbl" style="margin-top:12px">Ahorro</div><div class="chips wrap">${[5,10,15,20,25,30].map(v=>`<button class="chip ${A===v?'on':''}" data-mah="${v}">${v}%</button>`).join('')}</div>
+    <div style="margin-top:14px">Necesidades: <b>hasta ${N}%</b></div>`;
+    $('#form2Body').querySelectorAll('[data-mg]').forEach(b=>b.onclick=()=>{G=+b.dataset.mg;pintar()});
+    $('#form2Body').querySelectorAll('[data-mah]').forEach(b=>b.onclick=()=>{A=+b.dataset.mah;pintar()})};
+  pintar();
+  $('#form2Foot').innerHTML=`<button class="btn pri" id="mgSave">Guardar metas</button>`;
+  abrirModal('sheet2');
+  $('#mgSave').onclick=async()=>{ $('#mgSave').disabled=true; syncing(true);
+    try{ await api('guardarConfig','meta_gustos',G); await api('guardarConfig','meta_ahorro',A); D.cfg.meta_gustos=G; D.cfg.meta_ahorro=A; store.set(CACHE_KEY,D); cerrarModal('sheet2'); render(); toast('Metas: '+Math.max(0,100-A-G)+' / '+G+' / '+A) }
+    catch(e){ toast('Error: '+(e.message||e)); $('#mgSave').disabled=false }
+    syncing(false) };
 }
 
 /* ============ reportes: pestañas ============ */
@@ -1874,7 +1935,7 @@ function rPatrimonio(el){
   const cubreHTML=cubre==null?'':cubre<=0?`<div class="cubre"><b>Tu patrimonio aún no cubre tus gastos</b></div>`
     :`<div class="cubre"><div class="small muted">Tu patrimonio cubre</div><div class="cubre-g">
       <div><b class="num">${cubreF(cubre)}</b><span class="small muted">de todo tu gasto · ${fmt0(gProm)}/mes</span></div>
-      <div>${sinCls?`<button class="tiny-btn cubre-cls" id="goEse">Clasifica tus gastos esenciales</button><span class="small muted">${sinCls===1?'Falta 1 categoría':'Faltan '+sinCls+' categorías'}</span>`:eProm?`<b class="num">${cubreF(cubreE)}</b><span class="small muted">solo de lo esencial · ${fmt0(eProm)}/mes</span>`:'<b class="num">—</b><span class="small muted">sin gasto esencial</span>'}</div>
+      <div>${sinCls?`<button class="tiny-btn cubre-cls" id="goEse">Clasifica tus categorías</button><span class="small muted">${sinCls===1?'Falta 1 categoría':'Faltan '+sinCls+' categorías'}</span>`:eProm?`<b class="num">${cubreF(cubreE)}</b><span class="small muted">solo de tus necesidades · ${fmt0(eProm)}/mes</span>`:'<b class="num">—</b><span class="small muted">sin gasto esencial</span>'}</div>
     </div><div class="small muted">Promedio ${mesesG.length===1?'del último mes':'de '+mesesG.length+' meses'}</div></div>`;
   el.innerHTML=chipsLargo()+`<div class="card"><h2>Patrimonio neto hoy</h2><div class="bal3">
     <div class="stat"><small>Neto hoy</small><b class="num" style="font-weight:800">${fmt(pat[pat.length-1]??ini)}</b><div class="delta ${cambio>=0?'ing':'gas'}">${cambio>=0?'▲':'▼'} ${fmt(Math.abs(cambio))} ${S.lp==='todo'?'desde '+mesNombre(meses[0]).toLowerCase():'en 12 meses'}</div></div>
@@ -2054,8 +2115,8 @@ function rAjustes(){
       <button class="icon-btn" data-lay-up="${i}" ${i===0?'disabled style="opacity:.25"':''} aria-label="Subir"><svg viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg></button>
       <button class="icon-btn" data-lay-dn="${i}" ${i===arr.length-1?'disabled style="opacity:.25"':''} aria-label="Bajar"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>`).join('')}
   </div>
-  <div class="card"><h2>${AJ_ESE}</h2><div class="small muted" style="margin:-4px 0 6px">Esencial es lo que seguirías pagando aunque te quedaras sin ingresos (casa, súper, servicios, salud, transporte). Lo demás es opcional.</div>
-    ${D.cat.filter(c=>c.tipo==='Gasto').map(c=>{const col=color(c.nombre);return `<div class="set-item ese-row"><div class="av" style="${tinte(col)}">${icoCat(c.nombre)}</div><div class="mid">${esc(c.nombre)}</div><div class="ese-seg">${[[1,'Esencial'],[0,'Opcional']].map(([v,l])=>`<button class="chip ${c.ese===v?'on':''}" data-ese="${esc(c.id)}" data-v="${v}">${l}</button>`).join('')}</div></div>`}).join('')}</div>
+  <div class="card"><h2>${AJ_ESE}</h2><div class="small muted" style="margin:-4px 0 6px">Necesidad es lo que seguirías pagando aunque te quedaras sin ingresos (casa, súper, servicios, salud, transporte). Lo demás es gusto.</div>
+    ${D.cat.filter(c=>c.tipo==='Gasto').map(c=>{const col=color(c.nombre);return `<div class="set-item ese-row"><div class="av" style="${tinte(col)}">${icoCat(c.nombre)}</div><div class="mid">${esc(c.nombre)}</div><div class="ese-seg">${[[1,'Necesidad'],[0,'Gusto']].map(([v,l])=>`<button class="chip ${c.ese===v?'on':''}" data-ese="${esc(c.id)}" data-v="${v}">${l}</button>`).join('')}</div></div>`}).join('')}</div>
   <div class="card"><h2>Categorías de gasto</h2>${bloqueTipo('Gasto')}<button class="tiny-btn" data-nc="Gasto" style="margin-top:8px">+ Nueva categoría de gasto</button></div>
   <div class="card"><h2>Categorías de ingreso</h2>${bloqueTipo('Ingreso')}<button class="tiny-btn" data-nc="Ingreso" style="margin-top:8px">+ Nueva categoría de ingreso</button></div>
   <div class="card"><h2>Etiquetas</h2>${(()=>{const n=usoEtq(),l=listaEtq();return (l.length?l.map(t=>`<div class="set-item"><div class="mid"><span class="etq etq-aj">${ICO_ETQ}${esc(t)}</span> <span class="small muted">· ${n[t]} ${n[t]===1?'movimiento':'movimientos'}${etqNoPre().includes(t)?' · <span style="white-space:nowrap">fuera de presupuestos</span>':''}</span></div><button class="tiny-btn" data-etq-ed="${esc(t)}">Editar</button></div>`).join(''):'<div class="small muted">Aún no tienes etiquetas.</div>')+'<button class="tiny-btn" id="etqNueva" style="margin-top:8px">+ Nueva etiqueta</button>'})()}</div>
@@ -2194,7 +2255,7 @@ function formCat(tipo,o){
   if(tipo==='cat'){
     CV.color=o.color||(o.nombre?color(o.nombre):PALETA[0]); CV.icono=(o.icono&&ICOS[o.icono])?o.icono:icoSugerido(o.nombre||'');
     campos=`<div class="cat-prev"><div class="av" id="cPrev"></div></div>`+campos+`<div class="lbl">Tipo</div>${ddHTML('cTipo',[['Gasto','Gasto'],['Ingreso','Ingreso']],CV.tipo)}
-    <div id="eseBox" style="display:${CV.tipo==='Gasto'?'block':'none'}"><div class="lbl">Tipo de gasto</div><div class="chips wrap">${[[1,'Esencial'],[0,'Opcional']].map(([v,l])=>`<button class="chip ${o.ese===v?'on':''}" data-cese="${v}">${l}</button>`).join('')}</div></div>
+    <div id="eseBox" style="display:${CV.tipo==='Gasto'?'block':'none'}"><div class="lbl">Tipo de gasto</div><div class="chips wrap">${[[1,'Necesidad'],[0,'Gusto']].map(([v,l])=>`<button class="chip ${o.ese===v?'on':''}" data-cese="${v}">${l}</button>`).join('')}</div></div>
     <div class="lbl">Color</div><div class="colrow">${COL_ORDEN.map(c=>`<button class="${c===CV.color?'on':''}" data-col="${c}" style="background:${c==='tinta'?'linear-gradient(135deg,#7A778C 50%,#A6A3B5 50%);box-shadow:inset 0 0 0 1px var(--line)':c}" aria-label="${c==='tinta'?'Sin color':'Color'}"></button>`).join('')}</div>
     <div class="lbl">Ícono</div>${ICO_GRUPOS.map(([g,ns])=>`<div class="icgrp">${g}</div><div class="icgrid">${ns.map(n=>`<button class="${n===CV.icono?'on':''}" data-ico="${n}">${svgIco(n)}</button>`).join('')}</div>`).join('')}`;
   }
@@ -3076,7 +3137,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='151';
+const APP_VER='152';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
