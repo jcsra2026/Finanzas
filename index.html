@@ -1635,7 +1635,10 @@ function ngaHTML(f,desde,hasta,n){
     const col=ahorro?(v>=tope?'var(--ing)':v>0?'#F59E0B':'var(--gas)'):(v>tope?'var(--gas)':v>tope*.9?'#F59E0B':'var(--ing)');
     const det=ahorro?(v>=tope?'<span class="ing">✓ Cumples tu meta</span>':v>0?'Te faltan '+av(tope-v)+pm:'<span class="gas">Gastaste '+av(-v)+pm+' más de lo que entró</span>')
       :(v>tope?'<span class="gas">Excedido por '+av(v-tope)+pm+'</span>':'Quedan '+av(tope-v)+pm);
-    return `<div class="bud" style="cursor:default"><div class="bud-top"><span>${nom}</span><span class="num small"><b>${v<0?'−':''}${av(Math.abs(v))}</b> de ${av(tope)}${pm}</span></div>
+    if(ahorro&&v<0) return `<div class="bud" style="cursor:default"><div class="bud-top"><span>${nom}</span><span class="num small"><b>$0</b> de ${av(tope)}${pm}</span></div>
+      <div class="bar-track"></div>
+      <div class="bud-sub"><span class="gas">Usaste ${av(-v)}${pm} de tus ahorros o tarjeta</span> · meta ${meta}%</div></div>`;   // v155: sin ahorro negativo
+    return `<div class="bud" style="cursor:default"><div class="bud-top"><span>${nom}</span><span class="num small"><b>${av(v)}</b> de ${av(tope)}${pm}</span></div>
       <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100,Math.max(v>0?2:0,rr*100))}%;background:${col}"></div></div>
       <div class="bud-sub">${det} · <b style="color:${col}">${pc(v0)<0?'−'+(-pc(v0)):pc(v0)}%</b> de tu ingreso (meta ${meta}%)</div></div>` };
   const sinCl=r.S>0?`<div class="bud-sub" style="display:flex;align-items:center;gap:8px;margin:2px 0 4px">Sin clasificar: ${av(r.S)}${pm} · ${pc(r.S)}%<button class="tiny-btn" id="goEse2">Clasificar</button></div>`:'';
@@ -3139,7 +3142,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='154';
+const APP_VER='155';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
