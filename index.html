@@ -452,7 +452,6 @@ details.cat-block .subs{padding:0 0 10px 48px}
 .ese-row .mid{flex:1;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ese-seg{display:flex;gap:6px;flex:none}.ese-seg .chip{padding:6px 11px;font-size:calc(13px*var(--fs))}
 .ese-bar{display:flex;height:14px;border-radius:5px;overflow:hidden;gap:2px;margin:4px 0 10px}.ese-bar i{display:block;min-width:3px}
 .ese-ley{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}.ese-ley>div{display:flex;flex-direction:column;gap:1px}.ese-ley span{font-size:calc(12px*var(--fs));color:var(--muted)}.ese-ley span i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}.ese-ley b{font-weight:700}.ese-ley small{font-size:calc(12px*var(--fs))}
-.nga-bar{position:relative;height:14px;margin:8px 0 10px}.nga-bar>div{display:flex;gap:2px;height:100%;border-radius:5px;overflow:hidden}.nga-bar>div i{display:block;min-width:3px}.nga-t{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--ink);opacity:.55;border-radius:1px}
 .nga-ley small{font-size:calc(12px*var(--fs))}.nga-sub{margin:14px 0 2px;font-size:calc(11px*var(--fs));font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.nga-l{padding:7px 0;border-top:1px solid var(--line);font-size:calc(14px*var(--fs))}
 .rep-sub{font-size:calc(12px*var(--fs));font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:14px 0 2px}.rep-sub small{display:block;text-transform:none;letter-spacing:0;font-weight:500}
 .mes-res .mes-l{padding:7px 0;border-top:1px solid var(--line);font-size:calc(14px*var(--fs))}.mes-res .mes-l:first-of-type{border-top:0;padding-top:0;font-weight:700}
@@ -1630,14 +1629,17 @@ function ngaHTML(f,desde,hasta,n){
   const btn=`<button class="tiny-btn" id="edNGA" style="text-transform:none;letter-spacing:0">Metas</button>`;
   const tit=`<h2 style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Necesidades · Gustos · Ahorro</span>${btn}</h2>`;
   if(r.I<=0) return `<div class="card">${tit}<div class="small muted">Aún no registras ingresos en este periodo.</div></div>`;
-  const pm=n>1?'/mes':'', av=v=>fmt0(v/n), pc=v=>Math.round(v/r.I*100), base=Math.max(r.I,r.N+r.G+r.S);
-  const cG='color-mix(in srgb,var(--acc) 35%,var(--line))';
-  const seg=[[r.N,'var(--acc)'],[r.G,cG],[r.S,'var(--line)']].concat(r.A>0?[[r.A,'var(--ing)']]:[]).filter(x=>x[0]>0);
-  const raya=(p,c)=>`<i class="nga-t" style="left:${Math.min(99.6,p)}%;${c?'background:var(--gas);opacity:1;top:-6px;bottom:-6px':''}"></i>`;
-  const marcas=(M.N<100?raya(M.N*r.I/100/base*100):'')+(M.N+M.G<100?raya((M.N+M.G)*r.I/100/base*100):'')+(r.A<0?raya(r.I/base*100,1):'');
-  const ok=(k,v)=>k==='A'?pc(v)>=M.A:pc(v)<=M[k];
-  const ley=[['N','Necesidades',r.N,'var(--acc)'],['G','Gustos',r.G,cG],['A','Ahorro',r.A,r.A>0?'var(--ing)':'var(--gas)']];
-  if(r.S>0) ley.splice(2,0,['S','Sin clasificar',r.S,'var(--line)']);
+  const pm=n>1?'/mes':'', av=v=>fmt0(v/n), pc=v=>Math.round(v/r.I*100);
+  // v154: tres barras como Presupuesto; la barra llena = la meta en pesos (meta % × ingreso)
+  const fila=(nom,v0,meta,ahorro)=>{ const R=x=>Math.round(x/n)*n, v=R(v0), tope=R(meta/100*r.I), rr=tope>0?v/tope:(v>0?2:0);   // redondeo por mes: las restas cuadran con lo que se ve
+    const col=ahorro?(v>=tope?'var(--ing)':v>0?'#F59E0B':'var(--gas)'):(v>tope?'var(--gas)':v>tope*.9?'#F59E0B':'var(--ing)');
+    const det=ahorro?(v>=tope?'<span class="ing">✓ Cumples tu meta</span>':v>0?'Te faltan '+av(tope-v)+pm:'<span class="gas">Gastaste '+av(-v)+pm+' más de lo que entró</span>')
+      :(v>tope?'<span class="gas">Excedido por '+av(v-tope)+pm+'</span>':'Quedan '+av(tope-v)+pm);
+    return `<div class="bud" style="cursor:default"><div class="bud-top"><span>${nom}</span><span class="num small"><b>${v<0?'−':''}${av(Math.abs(v))}</b> de ${av(tope)}${pm}</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100,Math.max(v>0?2:0,rr*100))}%;background:${col}"></div></div>
+      <div class="bud-sub">${det} · <b style="color:${col}">${pc(v0)<0?'−'+(-pc(v0)):pc(v0)}%</b> de tu ingreso (meta ${meta}%)</div></div>` };
+  const sinCl=r.S>0?`<div class="bud-sub" style="display:flex;align-items:center;gap:8px;margin:2px 0 4px">Sin clasificar: ${av(r.S)}${pm} · ${pc(r.S)}%<button class="tiny-btn" id="goEse2">Clasificar</button></div>`:'';
+  const filas=fila('Necesidades',r.N,M.N)+fila('Gustos',r.G,M.G)+sinCl+`<div style="border-top:1px solid var(--line);margin-top:4px;padding-top:2px">${fila('Ahorro',r.A,M.A,1)}</div>`;
   // cómo mejorar
   const L=[], pA=r.A/r.I*100;
   if(enCurso) L.push('Mes en curso: los porcentajes cambian conforme registras ingresos y gastos.');
@@ -1650,8 +1652,8 @@ function ngaHTML(f,desde,hasta,n){
       :`${raros.length} gastos fuera de lo normal; el mayor, <b>${nom} ${fmt0(g.m)}</b>${mm}. Sin ellos, ${n>1?'tu ahorro habría sido':'ahorrabas'} <b>${pS}%</b>.`) }
   const mayor=e=>Object.entries(r.cat).filter(([c])=>esencial(c)===e).sort((p,q)=>q[1]-p[1])[0];
   if(enCurso){}
-  else if(pc(r.G)>M.G){ const c=mayor(0); L.push(`Gustos pasa la meta por ${fmt0((r.G-M.G/100*r.I)/n)}${pm}.`+(c?` El mayor es <b>${esc(c[0])}</b>: ${av(c[1])}${pm}.`:'')) }
-  else if(pc(r.N)>M.N){ const c=mayor(1); L.push(`Necesidades pasa la meta por ${fmt0((r.N-M.N/100*r.I)/n)}${pm}.`+(c?` La mayor es <b>${esc(c[0])}</b>: ${av(c[1])}${pm}.`:'')) }
+  else if(pc(r.G)>M.G){ const c=mayor(0); if(c) L.push(`Tu gusto mayor es <b>${esc(c[0])}</b>: ${av(c[1])}${pm}.`) }
+  else if(pc(r.N)>M.N){ const c=mayor(1); if(c) L.push(`Tu necesidad mayor es <b>${esc(c[0])}</b>: ${av(c[1])}${pm}.`) }
   const ult=[];for(let k=1;k<=12;k++){const m=mesAdd(hm,-k);const q=ngaCalc(movsR().filter(x=>enMes(x,m)));if(q.I>0)ult.push([m,q.A/q.I*100])}
   const mej=ult.sort((p,q)=>q[1]-p[1])[0];
   if(mej&&mej[1]>0&&!(n===1&&mej[0]===desde)) L.push(`Tu mejor mes fue ${MESES[+mej[0].slice(5)-1].toLowerCase()}: ahorraste <b>${Math.round(mej[1])}%</b>.`);
@@ -1659,9 +1661,7 @@ function ngaHTML(f,desde,hasta,n){
   const nota=!np.length?'':r.sobra>0.005?`<div class="nota-pre" style="margin-top:8px">El ingreso incluye ${fmt0(r.sobra/n)}${pm} que te sobró de ${esc(etq)}</div>`:notaPreHTML(r.fuera,'margin-top:8px');
   return `<div class="card nga">${tit}
     <div class="small muted" style="margin:-4px 0 8px">${n>1?'Promedio de '+n+' meses'+(sinCurso?' cerrados':'')+' · ingreso '+fmt0(r.I/n)+'/mes':'Ingreso '+fmt0(r.I)+(enCurso?' · mes en curso':'')}</div>
-    <div class="nga-bar"><div>${seg.map(([v,c])=>`<i style="flex:${v};background:${c}"></i>`).join('')}</div>${marcas}</div>
-    <div class="ese-ley nga-ley" style="grid-template-columns:repeat(${ley.length},1fr)">${ley.map(([k,l,v,c])=>`<div><span><i style="background:${c}"></i>${l}</span><b class="num">${fmt0(v/n)}</b>${k==='S'?`<small class="muted">${pc(v)}%</small><button class="tiny-btn" id="goEse2" style="margin-top:4px;align-self:flex-start">Clasificar</button>`:`<small class="${ok(k,v)?'ing':'gas'}" style="font-weight:700">${pc(v)}%</small><small class="muted">meta ${M[k]}%</small>`}</div>`).join('')}</div>
-    ${r.A<0?`<div class="small muted" style="margin-top:6px">La raya roja marca tu ingreso: gastaste ${fmt0(-r.A/n)}${pm} más.</div>`:''}
+    ${filas}
     ${L.length?`<div class="nga-sub">Cómo mejorar</div>${L.slice(0,3).map(l=>`<div class="nga-l">${l}</div>`).join('')}`:''}
     ${nota}</div>`;
 }
@@ -3139,7 +3139,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='153';
+const APP_VER='154';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
