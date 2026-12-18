@@ -452,6 +452,8 @@ details.cat-block .subs{padding:0 0 10px 48px}
 .ese-row .mid{flex:1;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ese-seg{display:flex;gap:6px;flex:none}.ese-seg .chip{padding:6px 11px;font-size:calc(13px*var(--fs))}
 .ese-bar{display:flex;height:14px;border-radius:5px;overflow:hidden;gap:2px;margin:4px 0 10px}.ese-bar i{display:block;min-width:3px}
 .ese-ley{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}.ese-ley>div{display:flex;flex-direction:column;gap:1px}.ese-ley span{font-size:calc(12px*var(--fs));color:var(--muted)}.ese-ley span i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}.ese-ley b{font-weight:700}.ese-ley small{font-size:calc(12px*var(--fs))}
+.nga-frase{display:flex;gap:10px;align-items:flex-start;border-radius:12px;padding:10px 12px;margin:2px 0 12px;font-size:calc(15px*var(--fs))}.nga-frase.mal{background:var(--gas-soft)}.nga-frase.mal b{color:var(--gas)}.nga-frase.bien{background:var(--ing-soft)}.nga-frase.bien b{color:var(--ing)}.nga-frase.medio{background:color-mix(in srgb,#F59E0B 16%,var(--card))}.nga-frase.medio b{color:#B45309}@media (prefers-color-scheme:dark){.nga-frase.medio b{color:#FBBF24}}.nga-ex{color:var(--gas);font-weight:800;font-size:calc(18px*var(--fs));line-height:1.2}
+.nga-cajas{display:flex;gap:8px}.nga-caja{flex:1;min-width:0;border-radius:14px;padding:10px 10px 9px}.nga-caja.bien{background:var(--ing-soft)}.nga-caja.mal{background:var(--gas-soft)}.nga-cn{font-size:calc(13px*var(--fs));color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nga-cm{font-weight:800;font-size:min(calc(19px*var(--fs)),5.2vw);margin:2px 0 1px;white-space:nowrap}.nga-cp{font-size:calc(13px*var(--fs));font-weight:700}.nga-caja.bien .nga-cp{color:var(--ing)}.nga-caja.mal .nga-cp{color:var(--gas)}.nga-cg{font-size:calc(12px*var(--fs));color:var(--muted)}
 .nga-ley small{font-size:calc(12px*var(--fs))}.nga-sub{margin:14px 0 2px;font-size:calc(11px*var(--fs));font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.nga-l{padding:7px 0;border-top:1px solid var(--line);font-size:calc(14px*var(--fs))}
 .rep-sub{font-size:calc(12px*var(--fs));font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:14px 0 2px}.rep-sub small{display:block;text-transform:none;letter-spacing:0;font-weight:500}
 .mes-res .mes-l{padding:7px 0;border-top:1px solid var(--line);font-size:calc(14px*var(--fs))}.mes-res .mes-l:first-of-type{border-top:0;padding-top:0;font-weight:700}
@@ -1630,23 +1632,17 @@ function ngaHTML(f,desde,hasta,n){
   const tit=`<h2 style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Necesidades · Gustos · Ahorro</span>${btn}</h2>`;
   if(r.I<=0) return `<div class="card">${tit}<div class="small muted">Aún no registras ingresos en este periodo.</div></div>`;
   const pm=n>1?'/mes':'', av=v=>fmt0(v/n), pc=v=>Math.round(v/r.I*100);
-  // v154: tres barras como Presupuesto; la barra llena = la meta en pesos (meta % × ingreso)
-  const fila=(nom,v0,meta,ahorro)=>{ const R=x=>Math.round(x/n)*n, v=R(v0), tope=R(meta/100*r.I), rr=tope>0?v/tope:(v>0?2:0);   // redondeo por mes: las restas cuadran con lo que se ve
-    const col=ahorro?(v>=tope?'var(--ing)':v>0?'#F59E0B':'var(--gas)'):(v>tope?'var(--gas)':v>tope*.9?'#F59E0B':'var(--ing)');
-    const det=ahorro?(v>=tope?'<span class="ing">✓ Cumples tu meta</span>':v>0?'Te faltan '+av(tope-v)+pm:'<span class="gas">Gastaste '+av(-v)+pm+' más de lo que entró</span>')
-      :(v>tope?'<span class="gas">Excedido por '+av(v-tope)+pm+'</span>':'Quedan '+av(tope-v)+pm);
-    if(ahorro&&v<0) return `<div class="bud" style="cursor:default"><div class="bud-top"><span>${nom}</span><span class="num small"><b>$0</b> de ${av(tope)}${pm}</span></div>
-      <div class="bar-track"></div>
-      <div class="bud-sub"><span class="gas">Usaste ${av(-v)}${pm} de tus ahorros o tarjeta</span> · meta ${meta}%</div></div>`;   // v155: sin ahorro negativo
-    return `<div class="bud" style="cursor:default"><div class="bud-top"><span>${nom}</span><span class="num small"><b>${av(v)}</b> de ${av(tope)}${pm}</span></div>
-      <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100,Math.max(v>0?2:0,rr*100))}%;background:${col}"></div></div>
-      <div class="bud-sub">${det} · <b style="color:${col}">${pc(v0)<0?'−'+(-pc(v0)):pc(v0)}%</b> de tu ingreso (meta ${meta}%)</div></div>` };
-  const sinCl=r.S>0?`<div class="bud-sub" style="display:flex;align-items:center;gap:8px;margin:2px 0 4px">Sin clasificar: ${av(r.S)}${pm} · ${pc(r.S)}%<button class="tiny-btn" id="goEse2">Clasificar</button></div>`:'';
-  const filas=fila('Necesidades',r.N,M.N)+fila('Gustos',r.G,M.G)+sinCl+`<div style="border-top:1px solid var(--line);margin-top:4px;padding-top:2px">${fila('Ahorro',r.A,M.A,1)}</div>`;
+  // v157: frase de resumen + tres cajitas (monto, % del ingreso y meta; verde si cumple, rojo si no). Ahorro nunca negativo.
+  const R=v=>Math.round(v/n), pA0=Math.round(r.A/r.I*100);
+  const frase=r.A<0
+    ?`<div class="nga-frase mal"><span class="nga-ex">!</span><div>${n>1?'En promedio gastaste':enCurso?'Estás gastando':'Gastaste'} <b>${Math.max(1,-pA0)}% más</b> de tu ingreso <b>(${fmt0(R(-r.A))}${pm})</b>. Tu ahorro del mes ${enCurso?'es':n>1?'fue':'fue'} negativo.</div></div>`
+    :`<div class="nga-frase ${pA0>=M.A?'bien':'medio'}"><div>${n>1?'En promedio ahorraste':enCurso?'Estás ahorrando':'Ahorraste'} <b>${pA0}%</b> de tu ingreso <b>(${fmt0(R(r.A))}${pm})</b>.</div></div>`;   // verde si llega a la meta, ámbar si no
+  const caja=(nom,v,meta,ok)=>`<div class="nga-caja ${ok?'bien':'mal'}"><div class="nga-cn">${nom}</div><div class="nga-cm num">${fmt0(R(Math.max(0,v)))}</div><div class="nga-cp">${Math.max(0,pc(v))}%</div><div class="nga-cg">meta ${meta}%</div></div>`;
+  const sinCl=r.S>0?`<div class="small muted" style="display:flex;align-items:center;gap:8px;margin-top:8px">Sin clasificar: ${fmt0(R(r.S))}${pm} · ${pc(r.S)}%<button class="tiny-btn" id="goEse2">Clasificar</button></div>`:'';
+  const filas=frase+`<div class="nga-cajas">${caja('Necesidades',r.N,M.N,pc(r.N)<=M.N)}${caja('Gustos',r.G,M.G,pc(r.G)<=M.G)}${caja('Ahorro',r.A,M.A,pc(r.A)>=M.A)}</div>`+sinCl;
   // cómo mejorar
   const L=[], pA=r.A/r.I*100;
   if(enCurso) L.push('Mes en curso: los porcentajes cambian conforme registras ingresos y gastos.');
-  else if(M.A>0) L.push(pA<M.A?`Para ahorrar el ${M.A}% te faltan <b>${fmt0((M.A/100*r.I-r.A)/n)} ${n>1?'al mes':'este mes'}</b>.`:`<span class="ing">✓</span> Ahorraste ${pc(r.A)}%: cumples tu meta de ${M.A}%.`);
   const meses=[...new Set(f.map(x=>x.f.slice(0,7)))], raros=[];
   if(!enCurso) meses.forEach(m=>{ const a=f.filter(x=>enMes(x,m)), Im=ngaCalc(a).I; if(Im>0) a.forEach(x=>{ if(x.t==='Gasto'&&!fueraPre(x)&&x.m>=0.2*Im) raros.push({x,m}) }) });
   raros.sort((p,q)=>q.x.m-p.x.m);
@@ -1655,18 +1651,15 @@ function ngaHTML(f,desde,hasta,n){
       :`${raros.length} gastos fuera de lo normal; el mayor, <b>${nom} ${fmt0(g.m)}</b>${mm}. Sin ellos, ${n>1?'tu ahorro habría sido':'ahorrabas'} <b>${pS}%</b>.`) }
   const mayor=e=>Object.entries(r.cat).filter(([c])=>esencial(c)===e).sort((p,q)=>q[1]-p[1])[0];
   if(enCurso){}
-  else if(pc(r.G)>M.G){ const c=mayor(0); if(c) L.push(`Tu gusto mayor es <b>${esc(c[0])}</b>: ${av(c[1])}${pm}.`) }
-  else if(pc(r.N)>M.N){ const c=mayor(1); if(c) L.push(`Tu necesidad mayor es <b>${esc(c[0])}</b>: ${av(c[1])}${pm}.`) }
+  else if(pc(r.G)>M.G){ const c=mayor(0); if(c) L.push(`En gustos, lo que más pesa es <b>${esc(c[0])}</b>: ${av(c[1])}${pm}.`) }
+  else if(pc(r.N)>M.N){ const c=mayor(1); if(c) L.push(`En necesidades, lo que más pesa es <b>${esc(c[0])}</b>: ${av(c[1])}${pm}.`) }
   const ult=[];for(let k=1;k<=12;k++){const m=mesAdd(hm,-k);const q=ngaCalc(movsR().filter(x=>enMes(x,m)));if(q.I>0)ult.push([m,q.A/q.I*100])}
   const mej=ult.sort((p,q)=>q[1]-p[1])[0];
   if(mej&&mej[1]>0&&!(n===1&&mej[0]===desde)) L.push(`Tu mejor mes fue ${MESES[+mej[0].slice(5)-1].toLowerCase()}: ahorraste <b>${Math.round(mej[1])}%</b>.`);
-  const np=etqNoPre(), etq=np.length===1?np[0].toLowerCase():'etiquetas fuera de presupuesto';
-  const nota=!np.length?'':r.sobra>0.005?`<div class="nota-pre" style="margin-top:8px">El ingreso incluye ${fmt0(r.sobra/n)}${pm} que te sobró de ${esc(etq)}</div>`:notaPreHTML(r.fuera/n,'margin-top:8px',fmt0,pm);   // sin centavos, como el resto de la tarjeta
   return `<div class="card nga">${tit}
     <div class="small muted" style="margin:-4px 0 8px">${n>1?'Promedio de '+n+' meses'+(sinCurso?' cerrados':'')+' · ingreso '+fmt0(r.I/n)+'/mes':'Ingreso '+fmt0(r.I)+(enCurso?' · mes en curso':'')}</div>
     ${filas}
-    ${L.length?`<div class="nga-sub">Cómo mejorar</div>${L.slice(0,3).map(l=>`<div class="nga-l">${l}</div>`).join('')}`:''}
-    ${nota}</div>`;
+    ${L.length?`<div class="nga-sub">Cómo mejorar</div>${L.slice(0,3).map(l=>`<div class="nga-l">${l}</div>`).join('')}`:''}</div>`;
 }
 function formMetasNGA(){
   $('#sheet2Title').textContent='Metas de tu ingreso';
@@ -3142,7 +3135,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='156';
+const APP_VER='157';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
