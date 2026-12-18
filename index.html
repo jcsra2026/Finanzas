@@ -1332,7 +1332,7 @@ function libreHTML(){
   const L=libreCalc(), neg=L.libre<-0.005;
   const fila=(izq,sub,v,cls,attr)=>`<div class="lib-f"${attr||''}><div style="min-width:0"><div>${izq}</div>${sub?`<div class="small muted">${sub}</div>`:''}</div><div class="num ${cls||''}">${v}</div></div>`;
   const cuando2=f=>{const n=dias(L.hoy,f);return n<0?'<span class="gas">venció el '+fCorta(f)+'</span>':n===0?'hoy':n===1?'mañana':n+' días'};
-  const subVia=L.viaAj?'corregido · la app calculaba '+L.viaD+(L.viaD===1?' día':' días')+' × '+fmt0(L.pd):L.viaD+(L.viaD===1?' día':' días')+' × '+fmt0(L.pd);
+  const subVia=L.viaAj?'Asignado':'Calculado · '+L.viaD+(L.viaD===1?' día':' días');
   return `<div class="lib">
     <div class="lib-t"><span>Libre hasta ${L.esQ?'tu quincena':'fin de mes'} · ${fCorta(L.hasta)}</span><button class="tiny-btn" id="libCtas" style="text-transform:none;letter-spacing:0">Cuentas</button></div>
     ${fila('Tienes en cuentas',L.ctas.length?esc(L.ctas.join(', ')):'Elige tus cuentas',fmt(L.cuentas))}
@@ -1348,7 +1348,7 @@ function libreHTML(){
 function formViaticos(){
   const L=libreCalc();
   $('#sheet2Title').textContent='Viáticos por cobrar';
-  $('#form2Body').innerHTML=`<p class="small muted" style="margin:0 0 10px">La app calcula ${L.viaD} ${L.viaD===1?'día':'días'} × ${fmt0(L.pd)} = ${fmt(L.viaAuto)}, contando los días con gastos etiquetados ${esc(L.tv)} desde tu último pago de viáticos${L.ult?' ('+fCorta(L.ult)+')':''}. Si te deben otra cantidad, escríbela. Vale hasta que registres el siguiente pago.</p>
+  $('#form2Body').innerHTML=`<p class="small muted" style="margin:0 0 10px">${L.viaD} ${L.viaD===1?'día':'días'} × ${fmt0(L.pd)} = ${fmt(L.viaAuto)}</p>
     <div class="lbl">Te deben</div><div class="field ce" contenteditable="true" role="textbox" data-ce id="vMonto" inputmode="decimal" data-num="decimal" enterkeyhint="done">${Math.round(L.via*100)/100}</div>`;
   kpCampo($('#vMonto'),'sheet2');
   $('#form2Foot').innerHTML=`${L.viaAj?'<button class="btn" id="vAuto" style="flex:1">Usar el cálculo</button>':''}<button class="btn pri" id="vSave" style="flex:1">Guardar</button>`;
@@ -3218,7 +3218,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='162';
+const APP_VER='163';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
