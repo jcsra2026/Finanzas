@@ -116,7 +116,7 @@ main{padding:0 16px}
 .acentos{display:flex;gap:6px;justify-content:space-between;margin-top:4px}.acentos button{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;padding:6px 0;border-radius:12px;font-size:calc(12px*var(--fs));color:var(--muted)}
 .acentos i{width:34px;height:34px;border-radius:50%;background:var(--cl);display:block}.acentos button.on{color:var(--ink);font-weight:700}.acentos button.on i{outline:3px solid var(--cl);outline-offset:3px}
 @media (prefers-color-scheme: dark){.acentos i{background:var(--cd)}.acentos button.on i{outline-color:var(--cd)}}
-.cierre-row{display:grid;grid-template-columns:1fr auto 6.2em;gap:10px;padding:5px 0;font-size:calc(14px*var(--fs))}.cierre-row .num{text-align:right;font-variant-numeric:tabular-nums}.cierre-btns{display:flex;gap:8px}.cierre-btns .btn{height:42px;padding:0 8px;font-size:calc(14px*var(--fs))}
+.cm-t{font-size:calc(11px*var(--fs));font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px}.mes-res .mes-l+.cierre .cm-t{border-top:1px solid var(--line);padding-top:12px}.mes-res h2+.cierre .cm-t{margin-top:0}.cierre-row{display:grid;grid-template-columns:1fr auto 6.2em;gap:10px;padding:5px 0;font-size:calc(14px*var(--fs))}.cierre-row .num{text-align:right;font-variant-numeric:tabular-nums}.cierre-btns{display:flex;gap:8px}.cierre-btns .btn{height:42px;padding:0 8px;font-size:calc(14px*var(--fs))}
 details.anio>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}details.anio>summary::-webkit-details-marker{display:none}details.anio>summary .t1{flex:1;font-weight:700}details.anio>summary svg{width:18px;height:18px;color:var(--muted);transition:transform .2s}details.anio[open]>summary svg{transform:rotate(180deg)}.anio-res{font-weight:700;text-align:right}.anio-res small{display:block;font-weight:500;font-size:calc(12px*var(--fs))}details.anio .al-row{padding-left:8px}
 .av{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:calc(14px*var(--fs));flex:none}
 .item .mid{flex:1;min-width:0}
@@ -443,7 +443,7 @@ details.cat-block .subs{padding:0 0 10px 48px}
 .sheet:focus{outline:none}
 /* lo elegido va en negrita; se reserva el ancho de la negrita para que nada brinque al elegir */
 .chip[data-bt]::before,.acentos button span[data-bt]::before{content:attr(data-bt);display:block;height:0;overflow:hidden;visibility:hidden;font-weight:700;pointer-events:none}
-.cubre{display:flex;flex-direction:column;gap:2px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.cubre{display:flex;flex-direction:column;gap:2px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.pat-g{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.pat-g svg{margin-top:6px}
 .cubre-g{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:2px 0 4px}.cubre-g>div{display:flex;flex-direction:column;gap:1px;align-items:flex-start}.cubre-g b{font-size:calc(20px*var(--fs));font-weight:700}
 .cubre-cls{padding:4px 0;text-align:left;white-space:normal}
 .meta-ah{display:block;margin-top:2px;padding:0;font-size:calc(12px*var(--fs));color:var(--muted);text-align:left;position:relative}.meta-ah.acc{color:var(--acc);font-weight:600}.meta-ah::after{content:'';position:absolute;inset:-12px -6px}
@@ -1282,7 +1282,7 @@ function rInicio(){
   };
   // v134: "Por pagar y próximos" se enciende/apaga en Página de inicio; si va primera, queda arriba del mes (no depende del mes elegido)
   const lay=layoutInicio().filter(x=>x.on), arriba=lay.length&&lay[0].id==='pend'?lay.shift():null;
-  el.innerHTML=resumenMesHTML()+cierreHTML()+(arriba?alertasHTML():'')+monthBar()+lay.map(x=>T[x.id]()).join('');
+  el.innerHTML=resumenMesHTML()+(arriba?alertasHTML():'')+monthBar()+lay.map(x=>T[x.id]()).join('');
   bindMonth(el); bindItems(el); bindAlertas(el); bindCierre(el);
   const gc=el.querySelector('#goCuentas'); if(gc) gc.onclick=()=>ir('cuentas');
   el.querySelectorAll('[data-tipo] .bar-row[data-k]').forEach(r=>r.onclick=()=>irMovsCon({cat:r.dataset.k,tipo:r.closest('[data-tipo]').dataset.tipo}));
@@ -1439,7 +1439,7 @@ function cierreHTML(){
   const rows=D.pre.map(x=>{const g=movsR().filter(y=>y.t==='Gasto'&&y.c===x.cat&&enMes(y,ant)).reduce((a,y)=>a+y.m,0);return {cat:x.cat,pre:x.monto,g,prom:Math.round(promedioGasto(x.cat)/100)*100}});
   const tp=rows.reduce((a,r)=>a+r.pre,0),tg=rows.reduce((a,r)=>a+r.g,0),tpr=rows.reduce((a,r)=>a+r.prom,0);
   const fila=(n,g,pr,b)=>`<div class="cierre-row"><span>${b?'<b>'+n+'</b>':esc(n)}</span><span class="num small ${g>pr?'gas':'ing'}">${fmt0(g)}</span><span class="num small muted">de ${fmt0(pr)}</span></div>`;
-  return `<div class="card cierre"><h2>Cierre de ${nom}</h2>${fila('Total',tg,tp,1)}${rows.map(r=>fila(r.cat,r.g,r.pre)).join('')}
+  return `<div class="cierre"><div class="cm-t">Presupuesto de ${MESES[+mesActual().slice(5)-1].toLowerCase()}</div>${fila('Total de '+nom,tg,tp,1)}${rows.map(r=>fila(r.cat,r.g,r.pre)).join('')}
     <div class="small muted" style="margin:10px 0 8px">Promedio 3 meses: <b>${fmt0(tpr)}</b>/mes · si no eliges, el día ${PRE_DIAS+1} se aplica</div>
     <div class="cierre-btns"><button class="btn sec" id="preMant">Mantener</button><button class="btn pri" id="preProm">Promedio</button><button class="btn sec" id="preEdit">Editar</button></div></div>`;
 }
@@ -1592,7 +1592,7 @@ function rCuentas(){
   let disp=0,deuda=0; nombres.forEach(n=>{ if(tipoMetodo(n)==='Crédito') deuda+=sal[n]||0; else disp+=sal[n]||0 });
   const titulo={'Débito':'Cuentas corrientes','Inversión':'Ahorro e inversión','Efectivo':'Efectivo','Crédito':'Tarjetas de crédito'};
   const ET={}; estadoTarjetas().forEach(e=>ET[e.met]=e);
-  el.innerHTML=`<div class="card">${patrimonioHTML('Patrimonio neto',disp,deuda)}</div>`+
+  el.innerHTML=`<div class="card">${patrimonioHTML('Patrimonio neto',disp,deuda)}${patrimonioExtraHTML()}</div>`+
   Object.entries(grupos).filter(([,a])=>a.length).map(([t,arr])=>{
     arr.sort((a,b)=>Math.abs(sal[b]||0)-Math.abs(sal[a]||0));
     const tot=arr.reduce((a,n)=>a+(sal[n]||0),0);
@@ -1600,6 +1600,7 @@ function rCuentas(){
       if(t==='Crédito') return `<button class="acc-row cc ${Math.abs(v)<0.005&&!utilizacion().some(u=>u.met===n)?'zero':''}" data-acc="${esc(n)}">${avMet(n)}<div class="mid"><div style="font-weight:600">${esc(n)}</div><div class="small muted">${fechaTarjeta(ET[n])}</div></div><div class="num" style="font-weight:700;${v<0?'color:var(--gas)':''}">${fmt(v)}</div>${utilBar(n)}</button>`;
       return `<button class="acc-row ${Math.abs(v)<0.005?'zero':''}" data-acc="${esc(n)}">${avMet(n)}<div class="mid"><div style="font-weight:600">${esc(n)}</div><div class="small muted">${ultimoMov(n)}</div></div><div class="num" style="font-weight:700;${v<0?'color:var(--gas)':''}">${fmt(v)}</div></button>`}).join('')}</div>`}).join('');
   el.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>irMovsCon({acc:b.dataset.acc}));
+  const ge=el.querySelector('#goEse'); if(ge) ge.onclick=irEsenciales;
 }
 
 function rangoRep(){
@@ -1698,10 +1699,12 @@ function resumenMes(m){
   return {titulo:'Tu '+MESES[+m.slice(5)-1].toLowerCase()+' en resumen',L,hay:a.length>0};
 }
 const MESV_KEY='bolsillo_mes_visto';
+/* v165: una sola tarjeta de cierre (antes "Tu mes en resumen" + "Cierre de mes"): resumen del mes pasado y, si falta decidir, el presupuesto del mes */
 function resumenMesHTML(){
-  const hoy=D.hoy||hoyLocal(); if(partes(hoy)[2]>3) return ''; const m=mesAdd(hoy.slice(0,7),-1);
-  if(store.get(MESV_KEY)===m) return ''; const r=resumenMes(m); if(!r.hay) return '';
-  return `<div class="card mes-res"><h2 style="display:flex;justify-content:space-between;align-items:center"><span>${esc(r.titulo)}</span><button class="icon-btn" id="mesResX" aria-label="Cerrar" style="margin:-10px -8px"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></h2>${r.L.map(l=>`<div class="mes-l">${esc(l)}</div>`).join('')}</div>`;
+  const hoy=D.hoy||hoyLocal(), m=mesAdd(hoy.slice(0,7),-1), pre=cierreHTML();
+  let res=''; if(partes(hoy)[2]<=3&&store.get(MESV_KEY)!==m){ const r=resumenMes(m); if(r.hay) res=r.L.map(l=>`<div class="mes-l">${esc(l)}</div>`).join('') }
+  if(!res&&!pre) return '';
+  return `<div class="card mes-res"><h2 style="display:flex;justify-content:space-between;align-items:center"><span>Cierre de ${MESES[+m.slice(5)-1].toLowerCase()}</span>${pre?'':`<button class="icon-btn" id="mesResX" aria-label="Cerrar" style="margin:-10px -8px"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`}</h2>${res}${pre}</div>`;
 }
 
 /* ---- Necesidades · Gustos · Ahorro (v152): % del ingreso contra metas, y cómo mejorar ---- */
@@ -1767,7 +1770,7 @@ function formMetasNGA(){
 }
 
 /* ============ reportes: pestañas ============ */
-const REP_TABS=[['resumen','Resumen'],['tendencias','Tendencias'],['ritmo','Ritmo'],['tarjetas','Tarjetas'],['patrimonio','Patrimonio'],['inversiones','Inversiones']];
+const REP_TABS=[['resumen','Resumen'],['tendencias','Tendencias'],['tarjetas','Tarjetas'],['inversiones','Inversiones']];   // v165: sin Ritmo (está en Inicio; Categorías vs tu promedio pasó a Tendencias) ni Patrimonio (pasó a Cuentas)
 const CHEV='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
 function ponerTitulo(){
   const t=$('#title');
@@ -1794,10 +1797,10 @@ function cerrarMenuRep(desdeAtras){ const abierto=!!$('#repMenu');
 // lo que se elige en un menú se dibuja después de que el menú ya desapareció de la pantalla
 const trasPintar=f=>requestAnimationFrame(()=>setTimeout(f,0));
 function rReportes(){
-  MR=null; const el=$('#v-reportes'); S.repTab=S.repTab||'resumen';
+  MR=null; const el=$('#v-reportes'); if(!REP_TABS.some(x=>x[0]===S.repTab)) S.repTab='resumen';
   el.innerHTML=`<div id="repBody"${S.repAnim?' class="rep-anim"':''}></div>`; S.repAnim=0;
   const body=el.querySelector('#repBody');
-  ({resumen:rResumen,tendencias:rTendencias,ritmo:rRitmo,tarjetas:rTarjetas,patrimonio:rPatrimonio,inversiones:rInversiones})[S.repTab](body);
+  ({resumen:rResumen,tendencias:rTendencias,tarjetas:rTarjetas,inversiones:rInversiones})[S.repTab](body);
   if(S.view==='reportes') ponerTitulo();
 }
 
@@ -1831,7 +1834,8 @@ function rTendencias(el){
     <div class="small muted" style="margin-top:14px">Últimos 12 meses</div>
     <div class="tend-total">${fmt0(total)}</div>
     ${prom?`<div class="small muted">Promedio ${fmt0(prom)} sin contar mes actual</div>`:''}
-    ${total?graf():'<div class="muted small" style="margin-top:10px">Sin gastos en los últimos 12 meses.</div>'}</div>${abajo}`;
+    ${total?graf():'<div class="muted small" style="margin-top:10px">Sin gastos en los últimos 12 meses.</div>'}</div>${abajo}${cat?'':catsVsPromHTML()}`;
+  el.querySelectorAll('.bud[data-k]').forEach(r=>r.onclick=()=>irMovsCon({cat:r.dataset.k,tipo:'Gasto'}));
   bindDD(el,'tend',k=>{S.tendCat=k;S.tendBar=null;trasPintar(()=>{rReportes();window.scrollTo(0,0)})});
   const G=el.querySelector('#tendG'); if(G) G.onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;const i=+b.dataset.b;S.tendBar=S.tendBar===i?null:i;G.outerHTML=graf();rTendBind(el)};
   el.querySelectorAll('.card .bar-row.click[data-k]').forEach(r=>r.onclick=()=>{S.tendCat=r.dataset.k;S.tendBar=null;rReportes();window.scrollTo(0,0)});
@@ -1897,22 +1901,17 @@ function ritmoCardHTML(m){
     ${notaPreHTML(fuera,'margin-top:8px')}
   </div>`;
 }
-function rRitmo(el){
-  const hoy=D.hoy||hoyLocal(), m=S.mes, esAct=m===hoy.slice(0,7), dm=diasDelMes(m), dia=esAct?partes(hoy)[2]:dm;
-  const pm=mesAdd(m,-1), dp=diasDelMes(pm), n=Math.max(dm,dp);
-  const cur=gastoAcum(m,dm).map((v,i)=>i<dia?v:null), prev=gastoAcum(pm,dp);
-  const prom=[];const ant=[1,2,3].map(k=>mesAdd(m,-k)).filter(x=>movsR().some(y=>enMes(y,x)));
-  for(let i=0;i<n;i++){prom.push(ant.length?ant.reduce((a,mm)=>a+gastoHastaDia(mm,i+1),0)/ant.length:null)}
-  const llevo=cur[dia-1]||0, prevAl=gastoHastaDia(pm,dia), dif=prevAl?(llevo-prevAl)/prevAl*100:0;
+/* v165: el reporte Ritmo se quitó (la gráfica está en Inicio); "Categorías vs tu promedio" vive en Tendencias, con el mes en curso */
+function catsVsPromHTML(){
+  const hoy=D.hoy||hoyLocal(), m=hoy.slice(0,7), dia=partes(hoy)[2];
+  const ant=[1,2,3].map(k=>mesAdd(m,-k)).filter(x=>movsR().some(y=>enMes(y,x)));
+  if(!ant.length) return '';
   const cats=catsDe('Gasto').map(c=>{const a=gastoHastaDia(m,dia,x=>x.c===c);const p=ant.length?ant.reduce((s,mm)=>s+gastoHastaDia(mm,dia,x=>x.c===c),0)/ant.length:0;return {c,a,p,d:a-p,pct:p?(a-p)/p*100:null}})
     .filter(x=>x.a>0||x.p>0).sort((a,b)=>b.d-a.d);
-  el.innerHTML=monthBar()+ritmoCardHTML(m)+`
-  <div class="card"><h2>Categorías vs tu promedio</h2><div class="small muted" style="margin:-4px 0 8px">Al día ${dia} vs tu promedio</div>
+  return `<div class="card"><h2>Categorías vs tu promedio</h2><div class="small muted" style="margin:-4px 0 8px">Este mes al día ${dia} vs tu promedio</div>
     ${cats.length?cats.map(x=>{const up=x.d>0, fuerte=x.pct!=null&&Math.abs(x.pct)>=20;
       return `<div class="al-row ${x.a>0?'bud" data-k="'+esc(x.c)+'" style="cursor:pointer':'"'}"><div class="av cav" style="${tinte(color(x.c))}">${icoCat(x.c)}</div><div class="mid"><div class="t1">${esc(x.c)}</div><div class="t2">${x.a>0?fmt0(x.a)+' vs '+fmt0(x.p)+' promedio':'Sin gastos este mes · '+fmt0(x.p)+' promedio'}</div></div><div class="right"><div class="num ${up?'gas':'ing'}" style="font-weight:700">${up?'+':'-'}${fmt0(Math.abs(x.d))}</div>${x.pct==null?'<span class="badge amber">nuevo</span>':`<span class="badge ${up&&fuerte?'red':!up&&fuerte?'':'amber'}" style="${!up&&fuerte?'background:var(--ing-soft);color:var(--ing)':''}">${up?'+':''}${x.pct.toFixed(0)}%</span>`}</div></div>`}).join(''):'<div class="muted small">Sin datos.</div>'}
   </div>`;
-  bindMonth(el);
-  el.querySelectorAll('.bud[data-k]').forEach(r=>r.onclick=()=>irMovsCon({cat:r.dataset.k,tipo:'Gasto'}));
 }
 
 /* ---- Meses sin intereses: lo que ya tienes comprometido ---- */
@@ -1997,17 +1996,12 @@ function listaPorAnio(ms,filaHTML,resumenAnio){
     return `<details class="anio"${y===anioAct?' open':''}><summary><span class="t1">${y}</span>${resumenAnio(y,idx)}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary>${idx.slice().reverse().map(i=>filaHTML(ms[i],i)).join('')}</details>`}).join('');
 }
 
-function rPatrimonio(el){
-  const hoy=D.hoy||hoyLocal(), todos=mesesConDatos(), meses=verMeses(todos);
+/* v165: la pestaña Patrimonio se quitó; "Tu patrimonio cubre" y la gráfica de 12 meses viven en Cuentas, dentro de Patrimonio neto */
+function patrimonioExtraHTML(){
+  const hoy=D.hoy||hoyLocal(), meses=mesesConDatos().slice(-12);
   const ini=D.met.reduce((a,m)=>a+(m.inicial||0),0);
   const patAl=fin=>ini+D.mov.filter(x=>x.f<=fin&&!x.msiAnt).reduce((a,x)=>a+(x.t==='Ingreso'?x.m:x.t==='Gasto'?-x.m:0),0);
   const pat=meses.map(m=>patAl(m===hoy.slice(0,7)?hoy:finMes(m)));
-  const filas=meses.map((m,i)=>{const a=movsR().filter(x=>enMes(x,m));const I=suma(a,'Ingreso'),G=suma(a,'Gasto');return {m,I,G,A:I-G,t:I?(I-G)/I*100:null,p:pat[i]}});
-  const tot=filas.reduce((a,f)=>({I:a.I+f.I,G:a.G+f.G}),{I:0,G:0}); const tasa=tot.I?(tot.I-tot.G)/tot.I*100:0;
-  const base=meses[0]===todos[0]?ini:patAl(finMes(mesAdd(meses[0],-1)));
-  const cambio=(pat[pat.length-1]??ini)-base;
-  const filaHTML=(m,i)=>{const f=filas[i];return `<div class="al-row"><div class="mid"><div class="t1">${mesNombre(f.m)}</div><div class="t2"><span class="ing">+${fmt0(f.I)}</span> · <span class="gas">-${fmt0(f.G)}</span></div></div><div class="right"><div class="num ${f.A>=0?'ing':'gas'}" style="font-weight:700">${f.A>=0?'+':'-'}${fmt0(Math.abs(f.A))}</div><div class="small muted">${f.t==null?'—':f.t.toFixed(0)+'%'}</div></div></div>`};
-  const resAnio=(y,idx)=>{const I=idx.reduce((a,i)=>a+filas[i].I,0),G=idx.reduce((a,i)=>a+filas[i].G,0),A=I-G;return `<span class="anio-res num ${A>=0?'ing':'gas'}">${A>=0?'+':'-'}${fmt0(Math.abs(A))}<small class="muted">${I?((A/I)*100).toFixed(0)+'%':'—'}</small></span>`};
   // cuánto cubre el patrimonio: todo el gasto y solo lo esencial (promedio de los 6 meses anteriores con gasto)
   const hm=hoy.slice(0,7), mesesG=[1,2,3,4,5,6].map(k=>mesAdd(hm,-k)).map(mm=>movsR().filter(x=>x.t==='Gasto'&&enMes(x,mm))).filter(a=>a.length);
   const gProm=mesesG.length?mesesG.reduce((a,g)=>a+g.reduce((s,x)=>s+x.m,0),0)/mesesG.length:0;
@@ -2020,34 +2014,9 @@ function rPatrimonio(el){
       <div><b class="num">${cubreF(cubre)}</b><span class="small muted">de todo tu gasto · ${fmt0(gProm)}/mes</span></div>
       <div>${sinCls?`<button class="tiny-btn cubre-cls" id="goEse">Clasifica tus categorías</button><span class="small muted">${sinCls===1?'Falta 1 categoría':'Faltan '+sinCls+' categorías'}</span>`:eProm?`<b class="num">${cubreF(cubreE)}</b><span class="small muted">solo de tus necesidades · ${fmt0(eProm)}/mes</span>`:'<b class="num">—</b><span class="small muted">sin gasto esencial</span>'}</div>
     </div><div class="small muted">Promedio ${mesesG.length===1?'del último mes':'de '+mesesG.length+' meses'}</div></div>`;
-  el.innerHTML=chipsLargo()+`<div class="card"><h2>Patrimonio neto hoy</h2><div class="bal3">
-    <div class="stat"><small>Neto hoy</small><b class="num" style="font-weight:800">${fmt(pat[pat.length-1]??ini)}</b><div class="delta ${cambio>=0?'ing':'gas'}">${cambio>=0?'▲':'▼'} ${fmt(Math.abs(cambio))} ${S.lp==='todo'?'desde '+mesNombre(meses[0]).toLowerCase():'en 12 meses'}</div></div>
-    <div class="stat"><small>Tasa de ahorro</small><b class="num ${tasa>=0?'ing':'gas'}">${tasa.toFixed(1)}%</b>${(()=>{const meta=Number(D.cfg.meta_ahorro)||0, nM=Math.max(1,meses.length), falta=meta*tot.I/100/nM-(tot.I-tot.G)/nM;
-      return meta?`<button class="meta-ah" id="edMetaAh">${tasa>=meta?`<span class="ing">✓ Meta ${meta}% cumplida</span>`:`Meta ${meta}% · ahorra ${fmt0(falta)}/mes más`}</button>`:`<button class="meta-ah acc" id="edMetaAh">Definir meta</button>`})()}</div>
-    <div class="stat"><small>Ahorro promedio</small><b class="num ${tot.I-tot.G>=0?'ing':'gas'}">${fmt0((tot.I-tot.G)/Math.max(1,meses.length))}/mes</b></div></div>
-    ${cubreHTML}</div>
-  <div class="card"><h2>Patrimonio al cierre de cada mes</h2>${svgLineas([{v:pat,color:'var(--acc)',punto:true,ancho:2.6}],pat.length,{desdeCero:false,xlab:xlabMeses(meses)})}</div>
-  <div class="card"><h2>Ahorro por mes</h2>${listaPorAnio(meses,filaHTML,resAnio)}</div>`;
-  bindLargo(el);
-  const ge=el.querySelector('#goEse'); if(ge) ge.onclick=irEsenciales;
-  el.querySelector('#edMetaAh').onclick=formMetaAhorro;
+  const graf=pat.length>1?`<div class="pat-g"><div class="small muted">Al cierre de cada mes · ${pat.length} meses</div>${svgLineas([{v:pat,color:'var(--acc)',punto:true,ancho:2.6}],pat.length,{desdeCero:false,xlab:xlabMeses(meses)})}</div>`:'';
+  return cubreHTML+graf;
 }
-/* meta de tasa de ahorro (% del ingreso) */
-function formMetaAhorro(){
-  $('#sheet2Title').textContent='Meta de ahorro';
-  let v=Number(D.cfg.meta_ahorro)||0;
-  const pintar=()=>{$('#form2Body').innerHTML=`<p class="small muted" style="margin:0 0 10px">Qué parte de tu ingreso quieres ahorrar cada mes. Lo común es entre 10% y 20%.</p>
-    <div class="chips wrap">${[0,10,15,20,25,30].map(n=>`<button class="chip ${v===n?'on':''}" data-ma="${n}">${n?n+'%':'Sin meta'}</button>`).join('')}</div>`;
-    $('#form2Body').querySelectorAll('[data-ma]').forEach(b=>b.onclick=()=>{v=+b.dataset.ma;pintar()})};
-  pintar();
-  $('#form2Foot').innerHTML=`<button class="btn pri" id="maSave">Guardar meta</button>`;
-  abrirModal('sheet2');
-  $('#maSave').onclick=async()=>{ $('#maSave').disabled=true; syncing(true);
-    try{ await api('guardarConfig','meta_ahorro',v); D.cfg.meta_ahorro=v; store.set(CACHE_KEY,D); cerrarModal('sheet2'); render(); toast(v?'Meta: ahorrar '+v+'% de tu ingreso':'Meta quitada') }
-    catch(e){ toast('Error: '+(e.message||e)); $('#maSave').disabled=false }
-    syncing(false) };
-}
-
 function formMeta(){
   $('#sheet2Title').textContent='Meta de ingreso pasivo';
   $('#form2Body').innerHTML=`    <div class="lbl">Meta mensual</div><div class="field ce" contenteditable="true" role="textbox" data-ce id="mMeta" inputmode="decimal" data-num="decimal" enterkeyhint="done" data-ph="ej. 1500">${Number(D.cfg.meta_pasivo)||''}</div>`;
@@ -2132,17 +2101,11 @@ function rInversiones(el){
   const ecHTML=`<div class="card" id="ecCard"><h2>Estado de cuenta</h2>
     <div class="ec-sel"><div>${ddHTML('ecCta',ecOpsC,S.ecCta||'')}</div><div>${ddHTML('ecPer',ecOpsP,S.ecPer||'')}</div></div>
     <div id="ecBody">${ecBody()}</div></div>`;
-  // barras: por mes, trimestre o año
-  const {u,g}=periodos(meses); const grp=g.map(x=>{const o={};plats.forEach(p=>o[p]=x.idx.reduce((a,i)=>a+por[i][p],0));return {...x,o,t:x.idx.reduce((a,i)=>a+totMes[i],0)}});
-  const maxG=Math.max(1,...grp.map(x=>x.t));
   el.innerHTML=chipsLargo()+metaHTML+`<div class="card"><h2>Tus inversiones te han generado</h2><div class="bal3">
     <div class="stat"><small>Total</small><b class="num ing" style="font-weight:800">${fmt(total)}</b><div class="delta muted">${S.lp==='todo'?'desde '+mesNombre(meses[0]).toLowerCase():'en los últimos 12 meses'}</div></div>
     <div class="stat"><small>Último mes (${ult?mesCorto(ult):'—'})</small><b class="num ing">${fmt(ultTot)}</b></div>
     <div class="stat"><small>Al año, a este ritmo</small><b class="num ing">${fmt0(prom3*12)}</b></div></div></div>
-  <div class="card"><h2>Rendimiento por ${u}</h2>
-    <div class="cols" style="height:170px">${grp.map(x=>`<div class="col" title="${x.tit}: ${fmt(x.t)}"><span class="num" style="font-size:min(calc(10px*var(--fs)),2.6vw)">${x.t?fmtK(x.t):''}</span><div class="stack" style="height:${x.t/maxG*100}%">${plats.map(p=>x.o[p]?`<i style="flex:${x.o[p]};background:${cp(p)}"></i>`:'').join('')}</div><span>${x.lbl}</span></div>`).join('')}</div>
-    ${leyenda(plats.map(p=>[cp(p),p]))}</div>
-  ${ecHTML}`;   // v142: se quitaron Por plataforma y Lo que destinas (Juan Carlos: el Estado de cuenta da lo mismo)
+  ${ecHTML}`;   // v142: se quitaron Por plataforma y Lo que destinas; v165: Rendimiento por mes (el Estado de cuenta da lo mismo)
   const ecPinta=()=>{const b=el.querySelector('#ecBody'); if(b) b.innerHTML=ecBody()};
   bindDD(el,'ecCta',k=>{S.ecCta=k;ecPinta()}); bindDD(el,'ecPer',k=>{S.ecPer=k;ecPinta()});
   el.querySelector('#edMeta').onclick=formMeta;
@@ -3222,7 +3185,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='164';
+const APP_VER='165';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
