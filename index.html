@@ -452,6 +452,7 @@ details.cat-block .subs{padding:0 0 10px 48px}
 .ese-row .mid{flex:1;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ese-seg{display:flex;gap:6px;flex:none}.ese-seg .chip{padding:6px 11px;font-size:calc(13px*var(--fs))}
 .ese-bar{display:flex;height:14px;border-radius:5px;overflow:hidden;gap:2px;margin:4px 0 10px}.ese-bar i{display:block;min-width:3px}
 .ese-ley{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}.ese-ley>div{display:flex;flex-direction:column;gap:1px}.ese-ley span{font-size:calc(12px*var(--fs));color:var(--muted)}.ese-ley span i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}.ese-ley b{font-weight:700}.ese-ley small{font-size:calc(12px*var(--fs))}
+.lib{border-top:1px solid var(--line);margin-top:8px;padding-top:10px}.lib-t{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:calc(11px*var(--fs));font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}.lib-f{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 0}.lib-f .num{white-space:nowrap}.lib-tot{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);margin-top:6px;padding-top:10px}.lib-tot .num{font-size:calc(20px*var(--fs))}
 .nga-frase{display:flex;gap:10px;align-items:flex-start;border-radius:12px;padding:10px 12px;margin:2px 0 12px;font-size:calc(15px*var(--fs))}.nga-frase.mal{background:var(--gas-soft)}.nga-frase.mal b{color:var(--gas)}.nga-frase.bien{background:var(--ing-soft)}.nga-frase.bien b{color:var(--ing)}.nga-frase.medio{background:color-mix(in srgb,#F59E0B 16%,var(--card))}.nga-frase.medio b{color:#B45309}@media (prefers-color-scheme:dark){.nga-frase.medio b{color:#FBBF24}}.nga-ex{color:var(--gas);font-weight:800;font-size:calc(18px*var(--fs));line-height:1.2}
 .nga-cajas{display:flex;gap:8px}.nga-caja{flex:1;min-width:0;border-radius:14px;padding:10px 10px 9px}.nga-caja.bien{background:var(--ing-soft)}.nga-caja.mal{background:var(--gas-soft)}.nga-cn{font-size:calc(13px*var(--fs));color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nga-cm{font-weight:800;font-size:min(calc(19px*var(--fs)),5.2vw);margin:2px 0 1px;white-space:nowrap}.nga-cp{font-size:calc(13px*var(--fs));font-weight:700}.nga-caja.bien .nga-cp{color:var(--ing)}.nga-caja.mal .nga-cp{color:var(--gas)}.nga-cg{font-size:calc(12px*var(--fs));color:var(--muted)}
 .nga-ley small{font-size:calc(12px*var(--fs))}.nga-sub{margin:14px 0 2px;font-size:calc(11px*var(--fs));font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.nga-l{padding:7px 0;border-top:1px solid var(--line);font-size:calc(14px*var(--fs))}
@@ -1014,9 +1015,10 @@ function diaTexto(f){ // "Lunes 23 de nov" (solo la primera letra en mayúscula,
   return dia[0].toUpperCase()+dia.slice(1)+' '+p[2]+' de '+MESES[p[1]-1].slice(0,3).toLowerCase()+(p[0]!==partes(D.hoy||hoyLocal())[0]?' '+p[0]:'')}
 function fCorta(f){const p=partes(f);return p[2]+' '+MESES[p[1]-1].slice(0,3).toLowerCase()}
 function cuando(n){return n<0?`hace ${-n} día${n===-1?'':'s'}`:n===0?'hoy':n===1?'mañana':`en ${n} días`}
-const FRECS=['Semanal','Quincenal','Mensual','Bimestral','Trimestral','Anual'];
+const FRECS=['Semanal','Quincenal','15 y 30','Mensual','Bimestral','Trimestral','Anual'];   // v159: "Quincenal" = cada 15 días; "15 y 30" = como se paga el sueldo (en febrero, el último día)
 function avanzar(f,frec,dia){const p=partes(f);dia=dia||p[2];
   if(frec==='Semanal')return addDays(f,7); if(frec==='Quincenal')return addDays(f,15);
+  if(frec==='15 y 30'){ const fin=fecha(p[0],p[1],30); return p[2]<15?fecha(p[0],p[1],15):f<fin?fin:fecha(p[0],p[1]+1,15) }
   const n={Mensual:1,Bimestral:2,Trimestral:3,Anual:12}[frec]||1; return fecha(p[0],p[1]+n,dia)}
 /* tarjetas: fechas de corte y pago (misma lógica que el correo)
    - último corte = el día de corte más reciente que ya pasó (o es hoy)
@@ -1295,14 +1297,69 @@ function rInicio(){
 // v135: llegar a Movimientos tocando algo en Inicio, Cuentas o Reportes reemplaza el filtro: periodo Mes, sin búsqueda y solo lo que tocaste
 function irMovsCon(f){ Object.assign(S,{acc:'',cat:'',sub:'',etq:'',tipo:'',q:'',per:''},f); ir('movs') }
 /* tarjetas por pagar + recurrentes próximos */
+/* v161: "Libre hasta tu quincena" (como el cuadro de su Excel): dinero que ya tienes − lo que debes hoy − pagos fijos antes de la próxima quincena */
+function ctasDisp(){ let L=null; try{ L=JSON.parse(D.cfg.disp_cuentas||'null') }catch(e){}
+  return Array.isArray(L)?L.filter(n=>D.met.some(m=>m.nombre===n)):D.met.filter(m=>(m.tipo==='Débito'||m.tipo==='Efectivo')&&!/regalo|amazon/i.test(m.nombre)).map(m=>m.nombre) }
+function libreCalc(){
+  const hoy=D.hoy||hoyLocal(), sal=saldos(), ctas=ctasDisp();
+  const cuentas=ctas.reduce((a,n)=>a+(sal[n]||0),0);
+  // próxima quincena = el ingreso recurrente de Sueldo más cercano (si no hay, fin de mes)
+  const sueldos=D.rec.filter(r=>r.activo&&r.t==='Ingreso'&&r.prox&&(/sueldo|salario|quincena/i.test(r.c+' '+r.nombre)));
+  const q=sueldos.map(r=>r.prox<hoy?hoy:r.prox).sort()[0];
+  const hasta=q||fecha(+hoy.slice(0,4),+hoy.slice(5,7),31), esQ=!!q;
+  // viáticos por cobrar: días con gastos etiquetados Viáticos desde el último pago de viáticos × lo que pagan por día
+  const tv=[...(D.cfg.etiquetas_nopre?(()=>{try{return JSON.parse(D.cfg.etiquetas_nopre)}catch(e){return []}})():[]),'Viáticos'].find(t=>D.mov.some(x=>(x.e||[]).some(e=>mismaEtq(e,t))));
+  let via=0, viaD=0; const pd=+D.cfg.viatico_dia||500;
+  if(tv){ const ult=D.mov.filter(x=>x.t==='Ingreso'&&(mismaEtq(tv,x.c)||(x.e||[]).some(e=>mismaEtq(e,tv)))).map(x=>x.f).sort().pop()||'';
+    viaD=new Set(D.mov.filter(x=>x.t==='Gasto'&&x.f>ult&&x.f<=hoy&&(x.e||[]).some(e=>mismaEtq(e,tv))).map(x=>x.f)).size; via=viaD*pd }
+  // lo que debes hoy en tarjetas (lo que entra al próximo estado de cuenta), con su fecha de pago
+  const pagos=[];
+  estadoTarjetas().forEach(e=>{ if(e.enCurso>0.005){ const f=e.aPagar>0.005?e.pagoF:e.pagoProxF; pagos.push({n:e.met,m:e.enCurso,f,tar:1}) } });
+  // pagos fijos (recurrentes de gasto) que vencen antes de la quincena, incluidos los atrasados
+  D.rec.filter(r=>r.activo&&r.t==='Gasto'&&r.prox).forEach(r=>{ let f=r.prox,k=0; while(f<hasta&&k<12){ pagos.push({n:r.nombre,m:+r.m||0,f}); f=avanzar(f,r.frec,r.dia); k++ } });
+  pagos.sort((a,b)=>a.f.localeCompare(b.f));
+  const libre=cuentas+via-pagos.reduce((a,p)=>a+p.m,0);
+  return {hoy,hasta,esQ,ctas,cuentas,via,viaD,pd,pagos,libre};
+}
+function libreHTML(){
+  if(!D.met.length) return '';
+  const L=libreCalc(), neg=L.libre<-0.005;
+  const fila=(izq,sub,v,cls)=>`<div class="lib-f"><div style="min-width:0"><div>${izq}</div>${sub?`<div class="small muted">${sub}</div>`:''}</div><div class="num ${cls||''}">${v}</div></div>`;
+  const cuando2=f=>{const n=dias(L.hoy,f);return n<0?'<span class="gas">venció el '+fCorta(f)+'</span>':n===0?'hoy':n===1?'mañana':n+' días'};
+  return `<div class="lib">
+    <div class="lib-t"><span>Libre hasta ${L.esQ?'tu quincena':'fin de mes'} · ${fCorta(L.hasta)}</span><button class="tiny-btn" id="libCtas" style="text-transform:none;letter-spacing:0">Cuentas</button></div>
+    ${fila('Tienes en cuentas',L.ctas.length?esc(L.ctas.join(', ')):'Elige tus cuentas',fmt(L.cuentas))}
+    ${L.via>0?fila('+ Viáticos por cobrar',L.viaD+(L.viaD===1?' día':' días')+' × '+fmt0(L.pd),fmt(L.via),'ing'):''}
+    ${L.pagos.map(p=>fila('− '+esc(p.n),dias(L.hoy,p.f)<0?cuando2(p.f):(p.tar?'paga el ':'')+fCorta(p.f)+' · '+cuando2(p.f),fmt(p.m),'gas')).join('')}
+    <div class="lib-tot"><b>${neg?'Te faltan':'Te quedan libres'}</b><b class="num ${neg?'gas':'ing'}">${fmt(Math.abs(L.libre))}</b></div>
+    ${neg?`<div class="small" style="color:var(--gas);margin-top:2px">Tendrías que usar ${fmt(-L.libre)} de tus ahorros antes del ${fCorta(L.hasta)}.</div>`:''}
+    ${L.esQ?'':`<div class="small muted" style="margin-top:6px">Da de alta tu sueldo como ingreso recurrente "15 y 30" para calcularlo hasta tu quincena.</div>`}
+  </div>`;
+}
+function formCtasDisp(){
+  $('#sheet2Title').textContent='Cuentas para lo libre';
+  let sel=new Set(ctasDisp());
+  const ord=[...D.met].filter(m=>m.tipo!=='Crédito').sort((a,b)=>({Débito:0,Efectivo:1,Inversión:2}[a.tipo]??3)-({Débito:0,Efectivo:1,Inversión:2}[b.tipo]??3)||a.nombre.localeCompare(b.nombre));
+  const pintar=()=>{ $('#form2Body').innerHTML=`<p class="small muted" style="margin:0 0 10px">Elige las cuentas con dinero que puedes usar. Las que no quieres tocar (ahorro, inversiones, tarjetas de regalo) déjalas sin marcar.</p>
+    <div class="chips wrap">${ord.map(m=>`<button class="chip ${sel.has(m.nombre)?'on':''}" data-dc="${esc(m.nombre)}">${esc(m.nombre)}</button>`).join('')}</div>`;
+    $('#form2Body').querySelectorAll('[data-dc]').forEach(b=>b.onclick=()=>{const n=b.dataset.dc; sel.has(n)?sel.delete(n):sel.add(n); pintar()}) };
+  pintar();
+  $('#form2Foot').innerHTML=`<button class="btn pri" id="dcSave">Guardar</button>`;
+  abrirModal('sheet2');
+  $('#dcSave').onclick=async()=>{ $('#dcSave').disabled=true; syncing(true);
+    try{ const v=JSON.stringify([...sel]); await api('guardarConfig','disp_cuentas',v); D.cfg.disp_cuentas=v; store.set(CACHE_KEY,D); cerrarModal('sheet2'); render() }
+    catch(e){ toast('Error: '+(e.message||e)); $('#dcSave').disabled=false }
+    syncing(false) };
+}
 function alertasHTML(){
   const hoy=D.hoy||hoyLocal();
   const est=estadoTarjetas();
   const tj=est.filter(e=>!e.pagado&&e.dias<=7).sort((a,b)=>a.dias-b.dias);
-  const cortes=est.filter(e=>e.diasCorte<=2).sort((a,b)=>a.diasCorte-b.diasCorte);
+  const cortes=est.filter(e=>e.diasCorte<=2&&e.enCurso>0.005).sort((a,b)=>a.diasCorte-b.diasCorte);
   const rc=D.rec.filter(r=>r.activo&&r.prox&&dias(hoy,r.prox)<=5).sort((a,b)=>a.prox.localeCompare(b.prox));
   const ut=utilizacion().filter(u=>u.estado==='cerca'||u.estado==='pasado').sort((a,b)=>b.pct/b.tope-a.pct/a.tope);
-  if(!tj.length&&!rc.length&&!cortes.length&&!ut.length) return '';
+  const lib=libreHTML();
+  if(!tj.length&&!rc.length&&!cortes.length&&!ut.length&&!lib) return '';
   const badge=n=>n<0?'<span class="badge red">Vencido</span>':n<=3?'<span class="badge red">'+(n===0?'Hoy':n+' d')+'</span>':n<=7?'<span class="badge amber">'+n+' d</span>':'';
   const filas=[
     ...tj.map(e=>{const c=color(e.met);return `<div class="al-row">${avMet(e.met)}<div class="mid"><div class="t1">Pago ${esc(e.met)}${badge(e.dias)}</div><div class="t2">${e.dias<0?'Fecha límite fue el '+fCorta(e.pagoF)+(e.pagadoMonto>0.005?'':' · sin pago registrado'):'Fecha límite '+fCorta(e.pagoF)+' · '+cuando(e.dias)}${e.pagadoMonto>0.005?' · pagado '+fmt(e.pagadoMonto)+' de '+fmt(e.periodo):''}</div></div><div class="right"><div class="small muted">${e.pagadoMonto>0.005?'Falta por pagar':'Pago del periodo'}</div><div class="num gas" style="font-weight:700">${fmt(e.aPagar)}</div><div class="al-btns"><button class="pill-btn" data-pay="${esc(e.met)}">Pagar</button></div></div></div>`}),
@@ -1311,9 +1368,10 @@ function alertasHTML(){
     ...rc.map(r=>{const n=dias(hoy,r.prox);const c=r.t==='Transferencia'?'var(--tra)':color(r.c);const cls=r.t==='Ingreso'?'ing':r.t==='Gasto'?'gas':'tra';
       return `<div class="al-row"><div class="av" style="${tinte(c)}"><svg viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></div><div class="mid"><div class="t1">${esc(r.nombre)}${badge(n)}</div><div class="t2">${r.frec} · ${fCorta(r.prox)} · ${cuando(n)}</div></div><div class="right"><div class="num ${cls}" style="font-weight:700">${fmt(r.m)}</div><div class="al-btns"><button class="pill-btn ghost" data-skip="${esc(r.id)}">Omitir</button><button class="pill-btn" data-reg="${esc(r.id)}">Registrar</button></div></div></div>`})
   ];
-  return `<div class="card"><h2>Por pagar y próximos</h2>${filas.join('')}</div>`;
+  return `<div class="card"><h2>Por pagar y próximos</h2>${filas.join('')}${lib}</div>`;
 }
 function bindAlertas(el){
+  const lc=el.querySelector('#libCtas'); if(lc) lc.onclick=formCtasDisp;
   el.querySelectorAll('[data-util]').forEach(r=>r.onclick=()=>ir('cuentas'));
   el.querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>{const e=estadoTarjetas().find(x=>x.met===b.dataset.pay);
     abrirForm({id:'',f:D.hoy||hoyLocal(),t:'Transferencia',c:'Transferencia',s:'',o:mejorOrigenPara(e.met),d:e.met,m:e&&e.aPagar>0?String(Math.round(e.aPagar*100)/100):'',n:'Pago tarjeta'})});
@@ -1578,7 +1636,7 @@ function cargosRepetidos(){
     r.push({x,cada:T[0],mes:x.m*30.4/per,anio:x.m*365/per}) });
   return r.sort((p,q)=>q.anio-p.anio);
 }
-const POR_MES={Semanal:52/12,Quincenal:365/15/12,Mensual:1,Bimestral:1/2,Trimestral:1/3,Anual:1/12};
+const POR_MES={Semanal:52/12,Quincenal:365/15/12,'15 y 30':2,Mensual:1,Bimestral:1/2,Trimestral:1/3,Anual:1/12};
 function repetidosHTML(){
   const rec=D.rec.filter(r=>r.activo&&r.t==='Gasto').map(r=>({r,mes:(+r.m||0)*(POR_MES[r.frec]||1)})).sort((a,b)=>b.mes-a.mes);
   const det=cargosRepetidos().filter(d=>!D.rec.some(r=>r.activo&&r.t==='Gasto'&&r.c===d.x.c&&(r.s||'')===(d.x.s||'')));
@@ -2528,7 +2586,7 @@ function pendientesDelDia(d){
     estadoTarjetas().forEach(e=>{
       if(!e.pagado&&e.dias>=0&&e.dias<=3) L.push('Pago '+e.met+(e.dias===0?' vence hoy':e.dias===1?' vence mañana':' vence en '+e.dias+' días')+' · '+fmt(e.aPagar));
       if(!e.pagado&&e.dias<0) L.push('Pago '+e.met+(e.dias===-1?' venció ayer':' venció el '+fCorta(e.pagoF))+' · faltan '+fmt(e.aPagar));   // v134: sigue avisando hasta que registres el pago
-      if(e.diasCorte===0) L.push('Hoy es el corte de '+e.met) });
+      if(e.diasCorte===0&&e.enCurso>0.005) L.push('Hoy es el corte de '+e.met) });   // v158: solo si hay algo que entra a ese corte
     D.rec.forEach(r=>{ if(r.activo&&r.aviso!==false&&r.prox===d) L.push((r.t==='Ingreso'?'Registrar ':'Toca registrar ')+r.nombre+' · '+fmt(+r.m||0)) });
     L.push(...avisosPresupuesto(d));
     if(partes(d)[2]===1){ const ant=mesAdd(d.slice(0,7),-1); planesMSI(d.slice(0,7)).filter(p=>p.fin===ant).forEach(p=>L.push('Terminaste de pagar '+p.nombre+': liberas '+fmt0(p.cuota)+' al mes')) }
@@ -3135,7 +3193,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='157';
+const APP_VER='161';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
