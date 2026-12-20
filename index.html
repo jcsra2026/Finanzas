@@ -1178,7 +1178,16 @@ $('#fab').onclick=()=>{abrirForm();S.form._fab=true};
 function monthBar(){
   return `<div class="month"><button class="icon-btn" data-mes="-1" aria-label="Mes anterior"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><b>${mesNombre(S.mes)}</b><button class="icon-btn" data-mes="1" aria-label="Mes siguiente"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>`;
 }
-function bindMonth(root){root.querySelectorAll('[data-mes]').forEach(b=>b.onclick=()=>{S.mes=mesAdd(S.mes,+b.dataset.mes);render()})}
+function bindMonth(root){root.querySelectorAll('[data-mes]').forEach(b=>b.onclick=()=>{S.mes=mesAdd(S.mes,+b.dataset.mes);render();alInicioMes()})}
+/* v168: al cambiar de mes o de periodo, si ya bajaste, la página vuelve al principio del contenido: la barra queda fija arriba y debajo empieza el mes */
+function alInicioMes(){
+  const p=document.querySelector('.view.on .pega'); if(!p) return;
+  const hdr=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdr'))||56;
+  p.style.position='static'; const y=p.getBoundingClientRect().top+scrollY; p.style.position='';
+  const meta=Math.max(0,Math.round(y-hdr)); p.classList.remove('oculta');
+  if(scrollY>meta) scrollTo(0,meta);
+  requestAnimationFrame(revisarPega);
+}
 
 function render(){
   if(!D.mov.length && !D.met.length) return;
@@ -1666,7 +1675,7 @@ function rResumen(el){
   const ge2=el.querySelector('#goEse2'); if(ge2) ge2.onclick=irEsenciales;
   const mg=el.querySelector('#edNGA'); if(mg) mg.onclick=formMetasNGA;
   bindRepetidos(el);
-  el.querySelectorAll('[data-r]').forEach(c=>c.onclick=()=>{S.rep=c.dataset.r;rReportes()});
+  el.querySelectorAll('[data-r]').forEach(c=>c.onclick=()=>{S.rep=c.dataset.r;rReportes();alInicioMes()});
   el.querySelectorAll('.card').forEach((card,i)=>card.querySelectorAll(':scope > .bar-row[data-k]').forEach(r=>r.onclick=()=>{
     const t=card.querySelector('h2').textContent.startsWith('Ingresos por')?'Ingreso':'Gasto'; const k=t+r.dataset.k; S.repOpen[k]=!S.repOpen[k]; rReportes()}));
 }
@@ -3206,7 +3215,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='167';
+const APP_VER='168';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
