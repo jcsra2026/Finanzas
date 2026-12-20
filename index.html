@@ -1191,7 +1191,7 @@ function alInicioMes(){
 
 function render(){
   if(!D.mov.length && !D.met.length) return;
-  altoHdr(); requestAnimationFrame(revisarPega);
+  altoHdr(); requestAnimationFrame(revisarPega); setTimeout(widgetSync,800);
   MR=null;
   $('#loading').style.display='none';
   // la fecha de "hoy" se actualiza aunque la app se quede abierta pasada la medianoche
@@ -2680,6 +2680,31 @@ if(AV_OK()){
 }
 
 
+/* v169: widget de Android "Agenda" (app Bolsillo). La app le deja al widget los avisos de las próximas semanas, SOLO nombre y fecha,
+   sin montos (el widget está a la vista de cualquiera). El widget los junta con los eventos del calendario del celular.
+   Desde el widget: "$+" abre Nuevo movimiento y tocar un aviso abre Inicio (Por pagar y próximos). */
+function avisosWidget(){
+  const hoy=D.hoy||hoyLocal(), fin=(p=>{const d=new Date(p[0],p[1]-1,p[2]+45);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})(partes(hoy)), out=[];
+  const add=(f,t,k)=>{ t=String(t||'').trim(); if(f&&t&&f<=fin) out.push({f:f<hoy?hoy:f,t:f<hoy?t+' (venció)':t,k}) };
+  estadoTarjetas().forEach(e=>{
+    if(!e.pagado&&e.aPagar>0.005) add(e.pagoF,'Pago '+e.met,'pago');
+    if(e.enCurso>0.005&&e.proxCorte>=hoy) add(e.proxCorte,'Corte '+e.met,'corte');
+  });
+  D.rec.filter(r=>r.activo&&r.prox).forEach(r=>{ let f=r.prox,n=0; while(f&&f<=fin&&n<40){ add(f,r.nombre,r.t==='Ingreso'?'ingreso':'pago'); const g=avanzar(f,r.frec,r.dia); if(!g||g<=f) break; f=g; n++ } });
+  return out.sort((a,b)=>a.f.localeCompare(b.f)||a.t.localeCompare(b.t));
+}
+const WG=NATIVO?CP.BolsilloWidget:null; let WG_ULT='';
+function widgetSync(){
+  if(!WG||!D.met.length) return;
+  try{ const j=JSON.stringify(avisosWidget()); if(j===WG_ULT) return; WG_ULT=j; WG.guardar({avisos:j}).catch(()=>{}) }catch(e){}
+}
+if(WG){
+  try{ WG.addListener('accion',d=>{ const a=d&&d.accion; if(S.view==='setup') return;
+    if(a==='nuevo'){ if(S.view!=='inicio') ir('inicio',false,true); setTimeout(()=>$('#fab').click(),250) }
+    else if(a==='porpagar'){ if(S.view!=='inicio') ir('inicio',false,true); window.scrollTo(0,0) } }) }catch(e){}
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ WG_ULT=''; widgetSync() } });
+}
+
 /* Botón / gesto Atrás de Android (app Bolsillo): retrocede dentro de la app y, estando en Inicio, la manda al fondo como cualquier app.
    (Sin esto, el complemento de Android no hacía nada al llegar al principio del historial y la app no salía.) */
 if(NATIVO&&CP.App){ try{ CP.App.addListener('backButton',()=>{
@@ -3215,7 +3240,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='168';
+const APP_VER='169';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
