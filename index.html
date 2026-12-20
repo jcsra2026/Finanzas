@@ -375,7 +375,7 @@ details.cat-block .subs{padding:0 0 10px 48px}
   #repBody>.card{column-span:none}
   #repBody>.card.ancho{column-span:all}
   #v-inicio>*{column-span:all}
-  #v-inicio>.month~*{column-span:none}
+  #v-inicio>.pega~*{column-span:none}
   #v-inicio .card,#repBody .card{break-inside:avoid}
   /* Movimientos y Cuentas: más cómodos de leer, sin estirarse de más */
   #v-cuentas.on{columns:2;column-gap:16px}
@@ -452,6 +452,7 @@ details.cat-block .subs{padding:0 0 10px 48px}
 .ese-row .mid{flex:1;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ese-seg{display:flex;gap:6px;flex:none}.ese-seg .chip{padding:6px 11px;font-size:calc(13px*var(--fs))}
 .ese-bar{display:flex;height:14px;border-radius:5px;overflow:hidden;gap:2px;margin:4px 0 10px}.ese-bar i{display:block;min-width:3px}
 .ese-ley{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}.ese-ley>div{display:flex;flex-direction:column;gap:1px}.ese-ley span{font-size:calc(12px*var(--fs));color:var(--muted)}.ese-ley span i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}.ese-ley b{font-weight:700}.ese-ley small{font-size:calc(12px*var(--fs))}
+.pega{position:sticky;top:var(--hdr,56px);z-index:15;background:var(--bg);display:flow-root;transition:transform .2s cubic-bezier(.2,.8,.2,1)}.pega>.month{transition:box-shadow .15s}.pega.pegada>.month,.pega.pegada>.busca-todo{box-shadow:0 6px 14px rgba(0,0,0,.16)}.pega.auto.pegada{box-shadow:0 8px 12px -10px rgba(0,0,0,.35)}.pega.auto.oculta{transform:translateY(-100%)}.pega>.chips.per{margin-bottom:8px;padding-top:2px;flex-wrap:nowrap;gap:6px}.pega>.chips.per .chip{padding:7px 11px;font-size:calc(13px*var(--fs));white-space:nowrap;flex:none}
 .ini-sec{font-size:calc(14px*var(--fs));font-weight:600;color:var(--muted);margin:2px 4px 8px;grid-column:1/-1}.lib{border-top:1px solid var(--line);margin-top:8px;padding-top:10px}.lib-t{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:calc(11px*var(--fs));font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}.lib-f{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.lib-f .num{white-space:nowrap}.lib-n{min-width:0}.lib-s{white-space:nowrap}.lib-sg{display:inline-block;width:14px;font-weight:700}.lib-cajas{display:flex;gap:8px;margin:8px 0}.lib-caja{flex:1;min-width:0;border-radius:14px;padding:10px 12px}.lib-caja.ok{background:var(--ing-soft)}.lib-caja.mal{background:var(--gas-soft)}.lib-caja .num{font-size:calc(18px*var(--fs));font-weight:800}.lib-l{margin-top:10px}.lib-ed{font-size:calc(12px*var(--fs));color:var(--acc);margin-left:2px;font-weight:600}.lib-tot{display:flex;justify-content:space-between;align-items:center;gap:10px;border-radius:14px;padding:12px 14px;background:color-mix(in srgb,var(--ink) 6%,transparent)}.lib-tot .num{font-size:calc(26px*var(--fs));font-weight:800;white-space:nowrap}
 .nga-frase{display:flex;gap:10px;align-items:flex-start;border-radius:12px;padding:10px 12px;margin:2px 0 12px;font-size:calc(15px*var(--fs))}.nga-frase.mal{background:var(--gas-soft)}.nga-frase.mal b{color:var(--gas)}.nga-frase.bien{background:var(--ing-soft)}.nga-frase.bien b{color:var(--ing)}.nga-frase.medio{background:color-mix(in srgb,#F59E0B 16%,var(--card))}.nga-frase.medio b{color:#B45309}@media (prefers-color-scheme:dark){.nga-frase.medio b{color:#FBBF24}}.nga-ex{color:var(--gas);font-weight:800;font-size:calc(18px*var(--fs));line-height:1.2}
 .nga-cajas{display:flex;gap:8px}.nga-caja{flex:1;min-width:0;border-radius:14px;padding:10px 10px 9px}.nga-caja.bien{background:var(--ing-soft)}.nga-caja.mal{background:var(--gas-soft)}.nga-cn{font-size:calc(13px*var(--fs));color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nga-cm{font-weight:800;font-size:min(calc(19px*var(--fs)),5.2vw);margin:2px 0 1px;white-space:nowrap}.nga-cp{font-size:calc(13px*var(--fs));font-weight:700}.nga-caja.bien .nga-cp{color:var(--ing)}.nga-caja.mal .nga-cp{color:var(--gas)}.nga-cg{font-size:calc(12px*var(--fs));color:var(--muted)}
@@ -661,6 +662,23 @@ function ddLado(root){ const pn=root.querySelector('.dd-panel'); root.classList.
 function cerrarDD(desdeAtras){ const ab=document.querySelectorAll('.dd.open'); if(!ab.length) return; ab.forEach(d=>d.classList.remove('open'));
   if(!desdeAtras&&history.state&&history.state.dd) history.back() }
 document.addEventListener('click',()=>cerrarDD());
+/* v167: barras fijas. Inicio: la barra del mes; Reportes → Resumen: periodo y mes; Movimientos: periodo, buscar y tipos se esconden al bajar y vuelven al subir */
+const PEGA={y:0};
+function altoHdr(){ const h=$('header.top'); if(h) document.documentElement.style.setProperty('--hdr',h.offsetHeight+'px') }
+addEventListener('resize',altoHdr,{passive:true});
+function revisarPega(){
+  const hdr=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdr'))||56, y=scrollY, dy=y-PEGA.y;
+  document.querySelectorAll('.view.on .pega').forEach(p=>{
+    const pegada=p.getBoundingClientRect().top<=hdr+0.5&&y>0; p.classList.toggle('pegada',pegada);
+    if(p.classList.contains('auto')){
+      const foco=p.contains(document.activeElement)&&document.activeElement!==document.body;
+      if(!pegada||foco||dy<-3) p.classList.remove('oculta');
+      else if(dy>3) p.classList.add('oculta');
+    }
+  });
+  PEGA.y=y;
+}
+addEventListener('scroll',()=>requestAnimationFrame(revisarPega),{passive:true});
 // v125: un menú desplegable abierto se cierra al desplazar la pantalla (no al desplazarse dentro del propio menú)
 let MENU_T=0;
 addEventListener('scroll',e=>{ const t=e.target;
@@ -1164,6 +1182,7 @@ function bindMonth(root){root.querySelectorAll('[data-mes]').forEach(b=>b.onclic
 
 function render(){
   if(!D.mov.length && !D.met.length) return;
+  altoHdr(); requestAnimationFrame(revisarPega);
   MR=null;
   $('#loading').style.display='none';
   // la fecha de "hoy" se actualiza aunque la app se quede abierta pasada la medianoche
@@ -1284,7 +1303,7 @@ function rInicio(){
   // v166: Inicio en dos partes: "Hoy" (no depende del mes: Por pagar y próximos, Patrimonio) arriba de la barra del mes; debajo lo del mes elegido
   const HOY_IDS=['pend','pat'], lay=layoutInicio().filter(x=>x.on), hoyL=lay.filter(x=>HOY_IDS.includes(x.id)), mesL=lay.filter(x=>!HOY_IDS.includes(x.id));
   const hd=D.hoy||hoyLocal();
-  el.innerHTML=resumenMesHTML()+(hoyL.length?`<div class="ini-sec">Hoy · ${CAL_DIAS[new Date(...partes(hd).map((v,i)=>i===1?v-1:v)).getDay()]} ${partes(hd)[2]} de ${MESES[partes(hd)[1]-1].toLowerCase()}</div>`+hoyL.map(x=>T[x.id]()).join(''):'')+monthBar()+mesL.map(x=>T[x.id]()).join('');
+  el.innerHTML=resumenMesHTML()+(hoyL.length?`<div class="ini-sec">Hoy · ${CAL_DIAS[new Date(...partes(hd).map((v,i)=>i===1?v-1:v)).getDay()]} ${partes(hd)[2]} de ${MESES[partes(hd)[1]-1].toLowerCase()}</div>`+hoyL.map(x=>T[x.id]()).join(''):'')+`<div class="pega">${monthBar()}</div>`+mesL.map(x=>T[x.id]()).join('');
   bindMonth(el); bindItems(el); bindAlertas(el); bindCierre(el);
   const gc=el.querySelector('#goCuentas'); if(gc) gc.onclick=()=>ir('cuentas');
   el.querySelectorAll('[data-tipo] .bar-row[data-k]').forEach(r=>r.onclick=()=>irMovsCon({cat:r.dataset.k,tipo:r.closest('[data-tipo]').dataset.tipo}));
@@ -1564,11 +1583,11 @@ function rMovs(){
   const fT=movsR().filter(pasa), ing=suma(fT,'Ingreso'),gas=suma(fT,'Gasto'), conMsi=fT.some(x=>x._cuota);
   const tags=[S.acc&&['acc','Cuenta: '+S.acc],S.cat&&['cat','Categoría: '+S.cat],S.sub&&['sub',S.sub],S.etq&&['etq','Etiqueta: '+S.etq]].filter(Boolean);
   const per=perActual();
-  el.innerHTML=(per==='mes'?monthBar():`<div class="busca-todo">${perLeyenda()}</div>`)+`
+  el.innerHTML=`<div class="pega auto">`+(per==='mes'?monthBar():`<div class="busca-todo">${perLeyenda()}</div>`)+`
   <div class="busca-fila"><div class="search"><svg viewBox="0 0 24 24" style="color:var(--muted)"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><div class="ce" contenteditable="true" role="textbox" data-ce id="q" enterkeyhint="done" data-ph="Buscar…">${esc(S.q)}</div><button class="q-x" id="qX" aria-label="Borrar búsqueda" style="display:${S.q.trim()?'grid':'none'}"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><button class="per-btn" id="perBtn" aria-label="Periodo de búsqueda"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg><span>${perEtiqueta()}</span><svg class="car" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><button class="per-btn fil-btn ${S.acc||S.cat||S.etq?'on':''}" id="filBtn" aria-label="Filtrar por cuenta, categoría o etiqueta"><svg viewBox="0 0 24 24"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/></svg></button></div>
   ${per==='rango'?`<div class="rango"><label><span>Desde</span><input type="date" id="rDesde" value="${S.desde}" max="${S.hasta}"></label><label><span>Hasta</span><input type="date" id="rHasta" value="${S.hasta}" min="${S.desde}"></label></div>`:''}
   <div class="chips">${['','Gasto','Ingreso','Transferencia'].map(t=>`<button class="chip ${S.tipo===t?'on':''}" data-t="${t}">${t||'Todos'}</button>`).join('')}</div>
-  ${tags.map(([k,l])=>`<span class="filter-tag">${esc(l)} <button data-x="${k}" style="color:inherit">✕</button></span>`).join('')}
+  ${tags.map(([k,l])=>`<span class="filter-tag">${esc(l)} <button data-x="${k}" style="color:inherit">✕</button></span>`).join('')}</div>
   <div class="small muted" style="padding:2px 4px">${f.length} movimientos · <span class="ing">+${fmt(ing)}</span> · <span class="gas">-${fmt(gas)}</span>${S.etq?` · neto <b class="${ing-gas>0.005?'ing':ing-gas<-0.005?'gas':''}">${fmt(ing-gas)}</b>`:''}${conMsi?' · con mensualidades a meses':''}</div>
   ${G.length?lote(60)+(gi<G.length?'<div id="movMas" aria-hidden="true" style="height:1px"></div>':''):'<div class="empty">No hay movimientos con estos filtros.</div>'}`;
   bindMonth(el); bindItems(el); cargarResto(el);
@@ -1634,8 +1653,8 @@ function rResumen(el){
   const gc=porCat('Gasto'), ic=porCat('Ingreso');
   const conSubs=(lista,t)=>lista.map(([c,v])=>{let extra='';if(S.repOpen[t+c]){const o={};f.filter(x=>x.t===t&&x.c===c).forEach(x=>o[x.s||'(sin subcategoría)']=(o[x.s||'(sin subcategoría)']||0)+x.m);const s=Object.entries(o).sort((a,b)=>b[1]-a[1]);extra=`<div class="sub-rows">${barras(s,s[0][1],color(c))}</div>`}return [c,v,extra]});
   const pm={};f.filter(x=>x.t==='Gasto').forEach(x=>pm[x.o]=(pm[x.o]||0)+x.m);const pmL=Object.entries(pm).sort((a,b)=>b[1]-a[1]);
-  el.innerHTML=`<div class="chips per">${[['mes','Mes'],['3m','3 meses'],['6m','6 meses'],['anio','Este año'],['todo','Todo']].map(([k,l])=>`<button class="chip ${S.rep===k?'on':''}" data-r="${k}">${l}</button>`).join('')}</div>
-  ${S.rep==='mes'?monthBar():`<div class="busca-todo">${desde===hasta?mesNombre(desde):(desde.slice(0,4)===hasta.slice(0,4)?mesNombre(desde).replace(/ \d{4}$/,''):mesNombre(desde))+' – '+mesNombre(hasta)}</div>`}
+  el.innerHTML=`<div class="pega"><div class="chips per">${[['mes','Mes'],['3m','3 meses'],['6m','6 meses'],['anio','Este año'],['todo','Todo']].map(([k,l])=>`<button class="chip ${S.rep===k?'on':''}" data-r="${k}">${l}</button>`).join('')}</div>
+  ${S.rep==='mes'?monthBar():`<div class="busca-todo">${desde===hasta?mesNombre(desde):(desde.slice(0,4)===hasta.slice(0,4)?mesNombre(desde).replace(/ \d{4}$/,''):mesNombre(desde))+' – '+mesNombre(hasta)}</div>`}</div>
   <div class="card ancho">${balanceHTML('Balance del periodo',ing,gas,nMeses>1?'Promedio '+fmt0(gas/nMeses)+'/mes':'')}</div>
   <div class="card"><h2>Ingresos vs gastos por ${unidad}</h2><div class="cols">${grp.map(({lbl,tit,i,g})=>`<div class="col" title="${tit}: +${fmt0(i)} / -${fmt0(g)}"><div class="pair"><i style="height:${i/maxM*100}%;background:var(--ing)"></i><i style="height:${g/maxM*100}%;background:var(--gas)"></i></div><span>${lbl}</span></div>`).join('')}</div>
   <div class="legend"><span><i style="background:var(--ing)"></i>Ingresos</span><span><i style="background:var(--gas)"></i>Gastos</span></div></div>
@@ -3187,7 +3206,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='166';
+const APP_VER='167';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
