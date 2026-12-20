@@ -2179,7 +2179,7 @@ function rAjustes(){
   </div>
   ${WG?`<div class="card"><h2>Widget</h2>
     <div class="lbl" style="margin-top:4px">Letra de la lista</div><div class="chips wrap">${WG_LETRAS.map(([k,l])=>`<button class="chip ${String(WG_LETRA())===k?'on':''}" data-wg-letra="${k}">${l}</button>`).join('')}</div>
-    <div class="small muted" style="margin-top:6px">Días, eventos y avisos. La fecha y la hora no cambian.</div>
+    <div class="small muted" style="margin-top:6px">Días, eventos y avisos.</div>
   </div>`:''}
   <div class="card"><h2>Seguridad</h2>
     <div class="set-item" style="border:0"><label class="sw"><input type="checkbox" id="candSw" ${CAND()?'checked':''}><span></span></label><div class="mid"><div>Bloqueo con huella o PIN</div><div class="small muted">Al abrir y tras 5 min fuera</div></div></div>
@@ -3248,7 +3248,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='170';
+const APP_VER='171';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
