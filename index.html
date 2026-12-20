@@ -323,7 +323,7 @@ svg.chart{width:100%;height:auto;stroke:none;fill:none;display:block;margin:4px 
 .warn{color:#B45309}
 @media (prefers-color-scheme: dark){.warn{color:#FBBF24}}
 .al-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
-.al-row:last-child{border-bottom:0}
+.al-row:last-child{border-bottom:0}.al-row:has(+.lib){border-bottom:0}
 .al-row .mid{flex:1;min-width:0}
 .al-row .t1{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .al-row .t2{font-size:calc(12px*var(--fs));color:var(--muted)}
@@ -3248,7 +3248,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='171';
+const APP_VER='172';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
