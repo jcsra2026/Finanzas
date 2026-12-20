@@ -2177,6 +2177,10 @@ function rAjustes(){
     <div class="lbl">Etiquetas en la lista</div><div class="chips wrap">${[['si','Mostrar'],['no','Ocultar']].map(([k,l])=>`<button class="chip ${(AP.sinEtq?'no':'si')===k?'on':''}" data-ap-etq="${k}">${l}</button>`).join('')}</div>
     <div class="lbl">Color de acento</div><div class="acentos">${Object.entries(ACENTOS).map(([k,[n,cl,cd]])=>`<button class="${(AP.acc||'morado')===k?'on':''}" data-ap-acc="${k}"><i style="--cl:${cl};--cd:${cd}"></i><span>${n}</span></button>`).join('')}</div>
   </div>
+  ${WG?`<div class="card"><h2>Widget</h2>
+    <div class="lbl" style="margin-top:4px">Letra de la lista</div><div class="chips wrap">${WG_LETRAS.map(([k,l])=>`<button class="chip ${String(WG_LETRA())===k?'on':''}" data-wg-letra="${k}">${l}</button>`).join('')}</div>
+    <div class="small muted" style="margin-top:6px">Días, eventos y avisos. La fecha y la hora no cambian.</div>
+  </div>`:''}
   <div class="card"><h2>Seguridad</h2>
     <div class="set-item" style="border:0"><label class="sw"><input type="checkbox" id="candSw" ${CAND()?'checked':''}><span></span></label><div class="mid"><div>Bloqueo con huella o PIN</div><div class="small muted">Al abrir y tras 5 min fuera</div></div></div>
   </div>
@@ -2247,6 +2251,7 @@ function rAjustes(){
   el.querySelectorAll('[data-lay-up]').forEach(b=>b.onclick=()=>{const i=+b.dataset.layUp;if(i>0){[lay[i-1],lay[i]]=[lay[i],lay[i-1]];aplicar(lay)}});
   el.querySelectorAll('[data-lay-dn]').forEach(b=>b.onclick=()=>{const i=+b.dataset.layDn;if(i<lay.length-1){[lay[i+1],lay[i]]=[lay[i],lay[i+1]];aplicar(lay)}});
   el.querySelector('#nr').onclick=()=>formRec();
+  el.querySelectorAll('[data-wg-letra]').forEach(b=>b.onclick=()=>{ AP.wgLetra=+b.dataset.wgLetra; store.set(AP_KEY,AP); WG_ULT=''; widgetSync(); const y=scrollY; rAjustes(); window.scrollTo(0,y) });
   el.querySelectorAll('[data-ap-etq]').forEach(b=>b.onclick=()=>{ AP.sinEtq=b.dataset.apEtq==='no'; store.set(AP_KEY,AP); const y=scrollY; rAjustes(); window.scrollTo(0,y) });
   el.querySelectorAll('[data-etq-ed]').forEach(b=>b.onclick=()=>formEtq(b.dataset.etqEd));
   el.querySelector('#etqNueva').onclick=()=>formEtq('');
@@ -2694,9 +2699,12 @@ function avisosWidget(){
   return out.sort((a,b)=>a.f.localeCompare(b.f)||a.t.localeCompare(b.t));
 }
 const WG=NATIVO?CP.BolsilloWidget:null; let WG_ULT='';
+/* Tamaño de letra de la lista del widget (Ajustes → Widget; por dispositivo): 0 Chico, 1 Mediano, 2 Grande */
+const WG_LETRAS=[['0','Chico'],['1','Mediano'],['2','Grande']];
+const WG_LETRA=()=>{ const v=+AP.wgLetra; return v===0||v===2?v:1 };
 function widgetSync(){
   if(!WG||!D.met.length) return;
-  try{ const j=JSON.stringify(avisosWidget()); if(j===WG_ULT) return; WG_ULT=j; WG.guardar({avisos:j}).catch(()=>{}) }catch(e){}
+  try{ const j=JSON.stringify(avisosWidget()), l=WG_LETRA(); if(j+'|'+l===WG_ULT) return; WG_ULT=j+'|'+l; WG.guardar({avisos:j,letra:l}).catch(()=>{}) }catch(e){}
 }
 if(WG){
   try{ WG.addListener('accion',d=>{ const a=d&&d.accion; if(S.view==='setup') return;
@@ -3240,7 +3248,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='169';
+const APP_VER='170';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
