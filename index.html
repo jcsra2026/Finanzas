@@ -1700,7 +1700,7 @@ function repetidosHTML(){
   const mes=rec.reduce((a,x)=>a+x.mes,0)+det.reduce((a,x)=>a+x.mes,0);
   const av=c=>`<div class="av cav" style="${tinte(color(c))}">${icoCat(c)}</div>`;
   return `<div class="card"><h2>Cargos que se repiten</h2>
-    <button class="hero rep-tot" data-ir-rec style="margin-bottom:4px;width:100%;text-align:left;padding:0"><div class="stat"><small>Al mes</small><b class="num">${fmt0(mes)}</b></div><div class="stat"><small>Al año</small><b class="num gas">${fmt0(mes*12)}</b></div></button>
+    <button class="hero rep-tot" data-ir-rec style="margin-bottom:4px;width:100%;text-align:left;padding:0"><div class="stat"><small>Al mes</small><b class="num">${fmt0(mes)}</b></div><div class="stat"><small>Al año</small><b class="num">${fmt0(mes*12)}</b></div></button>
     ${rec.length?`<button class="tiny-btn" data-ir-rec style="padding:6px 0 2px">Ver tus ${rec.length} recurrentes ›</button>`:''}
     ${det.length?`<div class="rep-sub">Se repiten y no son recurrentes<small>Mismo importe cada semana, quincena o mes</small></div>${det.map(d=>`<div class="al-row">${av(d.x.c)}<div class="mid"><div class="t1">${esc(d.x.s||d.x.c)}</div><div class="t2">${esc(d.x.o)} · cada ${d.cada} · ${fmt0(d.x.m)}</div></div><div class="right"><button class="pill-btn ghost" data-hacer-rec="${esc(d.x.id)}" data-cada="${d.cada}">Hacer recurrente</button></div></div>`).join('')}`:''}
   </div>`;
@@ -1924,7 +1924,7 @@ function ritmoCardHTML(m){
   return `<div class="card"><h2>Ritmo de gasto</h2>
     <div class="bal3${conPre?' dos':''}" style="margin-bottom:8px">
       ${conPre?'':`<div class="stat"><small>Llevas al día ${dia}</small><b class="num gas">${fmt(llevo)}</b></div>`}
-      <div class="stat"><small>${mesCorto(pm)} al día ${Math.min(dia,dp)}</small><b class="num">${fmt(prevAl)}</b>${prevAl?`<div class="delta ${dif>0?'gas':'ing'}">${dif>0?'▲':'▼'} ${Math.abs(dif).toFixed(0)}% ${dif>0?'mayor':'menor'} que ${mesCorto(pm).toLowerCase()}</div>`:''}</div>
+      <div class="stat"><small>${mesCorto(pm)} al día ${Math.min(dia,dp)}</small><b class="num">${fmt(prevAl)}</b>${prevAl?`<div class="delta ${dif>0?'gas':'ing'}">${dif>0?'▲':'▼'} Vas ${Math.abs(dif).toFixed(0)}% ${dif>0?'arriba':'abajo'} de ${mesCorto(pm).toLowerCase()}</div>`:''}</div>
       ${proy?`<div class="stat"><small>Proyección al cierre</small><b class="num">${fmt(proy)}</b><div class="delta muted">${P.n?'Según tu ritmo de '+(P.n===1?'el último mes':'los últimos '+P.n+' meses'):'Si sigues gastando igual cada día'}</div></div>`:''}
     </div>
     ${svgLineas([{v:prom,color:'#F59E0B',punteada:true,ancho:1.8},{v:prev,color:'var(--tra)',ancho:2},{v:cur,color:'var(--gas)',punto:true,ancho:2.6}],n,{xlab:[[0,'1'],[9,'10'],[19,'20'],[n-1,String(n)]],marca:esAct?dia-1:null,tope:totalPre()})}
@@ -3243,7 +3243,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='178';
+const APP_VER='179';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
