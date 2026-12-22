@@ -1039,15 +1039,15 @@ function avanzar(f,frec,dia){const p=partes(f);dia=dia||p[2];
   if(frec==='15 y 30'){ const fin=fecha(p[0],p[1],30); return p[2]<15?fecha(p[0],p[1],15):f<fin?fin:fecha(p[0],p[1]+1,15) }
   const n={Mensual:1,Bimestral:2,Trimestral:3,Anual:12}[frec]||1; return fecha(p[0],p[1]+n,dia)}
 /* tarjetas: fechas de corte y pago (misma lógica que el correo)
-   - último corte = el día de corte más reciente que ya pasó (o es hoy)
+   - último corte = el día de corte más reciente que ya pasó (v178: sin contar hoy; el día de corte sigue abierto)
    - fecha de pago = el primer día de pago DESPUÉS de ese corte
    - "pagado" = registraste al menos un pago (transferencia hacia la tarjeta) después de ese corte */
 function estadoTarjetas(){
   const hoy=D.hoy||hoyLocal(), h=partes(hoy), sal=saldos();
   return D.tar.filter(t=>t.corte&&t.pago).map(t=>{
-    let corte=fecha(h[0],h[1],t.corte); if(corte>hoy) corte=fecha(h[0],h[1]-1,t.corte);
+    let corte=fecha(h[0],h[1],t.corte); if(corte>=hoy) corte=fecha(h[0],h[1]-1,t.corte);   // v178: el día de corte todavía es del periodo que cierra; el corte "ya pasó" desde el día siguiente
     const c=partes(corte); let pago=fecha(c[0],c[1],t.pago); if(pago<=corte) pago=fecha(c[0],c[1]+1,t.pago);
-    let pc=fecha(h[0],h[1],t.corte); if(pc<=hoy) pc=fecha(h[0],h[1]+1,t.corte);
+    let pc=fecha(h[0],h[1],t.corte); if(pc<hoy) pc=fecha(h[0],h[1]+1,t.corte);   // v178: el día de corte, el próximo corte es hoy ("Corte hoy")
     const pagosReg=D.mov.filter(x=>x.t==='Transferencia'&&x.d===t.met&&x.f>corte&&x.f<=hoy), pagadoMonto=pagosReg.reduce((a,x)=>a+x.m,0);
     // Pago del periodo = deuda al corte − lo que falta de las compras a meses después de ese corte
     // (= compras normales del periodo + mensualidades que tocan + saldo que hubiera quedado sin pagar).
@@ -3243,7 +3243,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='177';
+const APP_VER='178';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
