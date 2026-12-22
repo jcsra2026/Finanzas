@@ -344,6 +344,10 @@ details.aj>summary{list-style:none;display:flex;align-items:center;gap:8px;curso
 details.cat-block summary{list-style:none;display:flex;align-items:center;gap:10px;padding:11px 0;cursor:pointer}
 details.cat-block summary::-webkit-details-marker{display:none}
 details.cat-block .subs{padding:0 0 10px 48px}
+details.cat-block[open]{background:color-mix(in srgb,var(--acc) 6%,transparent);border-radius:12px;margin:0 -8px;padding:0 8px;border-bottom-color:transparent}
+details.cat-block:not([open]) [data-ec]{display:none}
+details.cat-block .cb-ch{width:20px;height:20px;flex:none;color:var(--muted);transition:transform .2s}details.cat-block[open] .cb-ch{transform:rotate(180deg)}
+details.cat-block .sub-it{width:100%;text-align:left;cursor:pointer}details.cat-block .sub-ch{color:var(--muted);font-size:calc(20px*var(--fs));line-height:1;padding:0 4px}
 @media (min-width:700px){ .hero{grid-template-columns:1fr 1fr 1fr}.hero .big{grid-column:auto} }
 
 /* ===== Laptop / pantallas grandes ===== */
@@ -2133,6 +2137,10 @@ function detallesSuaves(root){
       if(e.target.closest('button')) return;            // botones dentro del encabezado (p. ej. Editar)
       e.preventDefault(); if(d._anim) return;
       if(matchMedia('(prefers-reduced-motion: reduce)').matches){ d.open=!d.open; return }
+      const abrir0=!d.open;
+      if(d.classList.contains('cat-block')){   // v177: una categoría abierta a la vez; se recuerda al volver a dibujar Ajustes
+        S.catOpen=abrir0?d.dataset.cb:null;
+        if(abrir0){ const y0=d.getBoundingClientRect().top; d.parentElement.querySelectorAll(':scope>details.cat-block[open]').forEach(o=>{ if(o!==d){ if(o._anim) o._anim.cancel(); o.open=false } }); const dy=d.getBoundingClientRect().top-y0; if(dy) window.scrollBy(0,dy) } }
       const ini=d.offsetHeight, abrir=!d.open;
       if(abrir){ d.open=true; d.classList.add('abriendo') } else d.classList.add('cerrando');   // v131: el contenido se anima solo al abrir la sección, no cada vez que se redibuja Ajustes
       d.style.overflow='hidden';
@@ -2147,8 +2155,8 @@ function rAjustes(){
   const usoCat={},usoSub={},usoMet={};
   D.mov.forEach(x=>{usoCat[x.c]=(usoCat[x.c]||0)+1;usoSub[x.c+'|'+x.s]=(usoSub[x.c+'|'+x.s]||0)+1;usoMet[x.o]=(usoMet[x.o]||0)+1;if(x.d)usoMet[x.d]=(usoMet[x.d]||0)+1});
   const bloqueTipo=t=>D.cat.filter(c=>c.tipo===t).map(c=>{const subs=D.sub.filter(s=>s.cat===c.nombre);const col=color(c.nombre);
-    return `<details class="cat-block"><summary><div class="av" style="${tinte(col)}">${icoCat(c.nombre)}</div><div class="mid" style="flex:1"><div style="font-weight:600">${esc(c.nombre)}</div><div class="small muted">${subs.length} subcategorías · ${usoCat[c.nombre]||0} movimientos</div></div><button class="tiny-btn" data-ec="${esc(c.id)}">Editar</button></summary>
-    <div class="subs">${subs.map(s=>`<div class="set-item"><div class="mid">${esc(s.nombre)} <span class="small muted">· ${usoSub[c.nombre+'|'+s.nombre]||0}</span></div><button class="tiny-btn" data-es="${esc(s.id)}">Editar</button></div>`).join('')}
+    return `<details class="cat-block"${S.catOpen===t+'|'+c.nombre?' open':''} data-cb="${esc(t+'|'+c.nombre)}"><summary><div class="av" style="${tinte(col)}">${icoCat(c.nombre)}</div><div class="mid" style="flex:1"><div style="font-weight:600">${esc(c.nombre)}</div><div class="small muted">${subs.length} subcategorías · ${usoCat[c.nombre]||0} movimientos</div></div><button class="tiny-btn" data-ec="${esc(c.id)}">Editar</button><svg class="cb-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary>
+    <div class="subs">${subs.map(s=>`<button class="set-item sub-it" data-es="${esc(s.id)}"><div class="mid">${esc(s.nombre)} <span class="small muted">· ${usoSub[c.nombre+'|'+s.nombre]||0}</span></div><span class="sub-ch" aria-hidden="true">›</span></button>`).join('')}
     <button class="tiny-btn" data-ns="${esc(c.nombre)}">+ Nueva subcategoría</button></div></details>`}).join('');
   el.innerHTML=`
   <div class="card"><h2>Apariencia</h2><div class="small muted" style="margin:-4px 0 8px">Se guarda solo en este dispositivo.</div>
@@ -3235,7 +3243,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='176';
+const APP_VER='177';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
