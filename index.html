@@ -445,7 +445,7 @@ details.cat-block .subs{padding:0 0 10px 48px}
 .pega{position:sticky;top:var(--hdr,56px);z-index:15;background:var(--bg);display:flow-root;transition:transform .2s cubic-bezier(.2,.8,.2,1)}.pega>.month{transition:box-shadow .15s}.pega.pegada>.month,.pega.pegada>.busca-todo{box-shadow:0 6px 14px rgba(0,0,0,.16)}.pega.auto.pegada>.month,.pega.auto.pegada>.busca-todo{box-shadow:var(--shadow)}.pega.auto.pegada{box-shadow:0 8px 12px -10px rgba(0,0,0,.35)}.pega.auto.oculta{transform:translateY(-100%);box-shadow:none}header.top{transition:box-shadow .15s}header.top.sombra{box-shadow:0 8px 12px -10px rgba(0,0,0,.35)}.pega>.chips.per{margin-bottom:8px;padding-top:2px;flex-wrap:nowrap;gap:6px}.pega>.chips.per .chip{padding:7px 11px;font-size:calc(13px*var(--fs));white-space:nowrap;flex:none}
 .ini-sec{font-size:calc(14px*var(--fs));font-weight:600;color:var(--muted);margin:2px 4px 8px;grid-column:1/-1}.lib{border-top:1px solid var(--line);margin-top:8px;padding-top:10px}.lib-t{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:calc(11px*var(--fs));font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}.lib-f{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.lib-f .num{white-space:nowrap}.lib-n{min-width:0}.lib-s{white-space:nowrap}.lib-sg{display:inline-block;width:14px;font-weight:700}.lib-cajas{display:flex;gap:8px;margin:8px 0}.lib-caja{flex:1;min-width:0;border-radius:14px;padding:10px 12px}.lib-caja.ok{background:var(--ing-soft)}.lib-caja.mal{background:var(--gas-soft)}.lib-caja .num{font-size:calc(18px*var(--fs));font-weight:800}.lib-l{margin-top:10px}.lib-ed{font-size:calc(12px*var(--fs));color:var(--acc);margin-left:2px;font-weight:600}.lib-tot{display:flex;justify-content:space-between;align-items:center;gap:10px;border-radius:14px;padding:12px 14px;background:color-mix(in srgb,var(--ink) 6%,transparent)}.lib-tot .num{font-size:calc(26px*var(--fs));font-weight:800;white-space:nowrap}
 .set-item.marca{animation:marca 1.4s ease-out}@keyframes marca{0%,40%{background:color-mix(in srgb,var(--acc) 16%,transparent)}100%{background:transparent}}.rep-sub.met-g:first-of-type{margin-top:4px}
-.vp-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.vp-pill{font-size:calc(13px*var(--fs));background:color-mix(in srgb,var(--ing) 9%,var(--card));border-radius:999px;padding:5px 10px;color:var(--ink)}.vp-pill b{color:var(--ing);font-weight:700}
+.vp-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.vp-pill{font-size:calc(13px*var(--fs));line-height:1.3;white-space:nowrap;background:color-mix(in srgb,var(--ing) 9%,var(--card));border-radius:999px;padding:5px 10px;color:var(--ink)}.vp-pill b{color:var(--ing);font-weight:700}
 .nga-frase{display:flex;gap:10px;align-items:flex-start;border-radius:12px;padding:10px 12px;margin:2px 0 12px;font-size:calc(15px*var(--fs))}.nga-frase.mal{background:var(--gas-soft)}.nga-frase.mal b{color:var(--gas)}.nga-frase.bien{background:var(--ing-soft)}.nga-frase.bien b{color:var(--ing)}.nga-frase.medio{background:color-mix(in srgb,#F59E0B 16%,var(--card))}.nga-frase.medio b{color:#B45309}@media (prefers-color-scheme:dark){.nga-frase.medio b{color:#FBBF24}}.nga-ex{color:var(--gas);font-weight:800;font-size:calc(18px*var(--fs));line-height:1.2}
 .nga-cajas{display:flex;gap:8px}.nga-caja{flex:1;min-width:0;border-radius:14px;padding:10px 10px 9px}.nga-caja.bien{background:var(--ing-soft)}.nga-caja.mal{background:var(--gas-soft)}.nga-cn{font-size:calc(13px*var(--fs));color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nga-cm{font-weight:800;font-size:min(calc(19px*var(--fs)),5.2vw);margin:2px 0 1px;white-space:nowrap}.nga-cp{font-size:calc(13px*var(--fs));font-weight:700}.nga-caja.bien .nga-cp{color:var(--ing)}.nga-caja.mal .nga-cp{color:var(--gas)}.nga-cg{font-size:calc(12px*var(--fs));color:var(--muted)}
 .nga-sub{margin:14px 0 2px;font-size:calc(11px*var(--fs));font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.nga-l{padding:7px 0;border-top:1px solid var(--line);font-size:calc(14px*var(--fs))}
@@ -1861,7 +1861,7 @@ function rTendencias(el){
     <div class="tend-total">${fmt0(total)}</div>
     ${prom?`<div class="small muted">Promedio ${fmt0(prom)} sin contar mes actual</div>`:''}
     ${total?graf():'<div class="muted small" style="margin-top:10px">Sin gastos en los últimos 12 meses.</div>'}</div>${abajo}${cat?'':catsVsPromHTML()}`;
-  el.querySelectorAll('.bud[data-k]').forEach(r=>r.onclick=()=>irMovsCon({cat:r.dataset.k,tipo:'Gasto'}));
+  el.querySelectorAll('.bud[data-k], .vp-pill[data-k]').forEach(r=>r.onclick=()=>irMovsCon({cat:r.dataset.k,tipo:'Gasto'}));
   bindDD(el,'tend',k=>{S.tendCat=k;S.tendBar=null;trasPintar(()=>{rReportes();window.scrollTo(0,0)})});
   const G=el.querySelector('#tendG'); if(G) G.onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;const i=+b.dataset.b;S.tendBar=S.tendBar===i?null:i;G.outerHTML=graf();rTendBind(el)};
   el.querySelectorAll('.card .bar-row.click[data-k]').forEach(r=>r.onclick=()=>{S.tendCat=r.dataset.k;S.tendBar=null;rReportes();window.scrollTo(0,0)});
@@ -1943,7 +1943,7 @@ function catsVsPromHTML(){   // v175: frase arriba · las que van arriba en list
   return `<div class="card"><h2>Categorías vs tu promedio</h2><div class="small muted" style="margin:-4px 0 8px">Al día ${dia} · promedio de ${ant.length===1?'1 mes':ant.length+' meses'}</div>
     ${frase}
     ${arriba.length?`<div class="rep-sub" style="margin-top:4px">Van arriba</div>${arriba.map(fila).join('')}`:''}
-    ${abajo.length?`<div class="rep-sub">Van abajo</div><div class="vp-pills">${abajo.map(x=>`<button class="vp-pill bud" data-k="${esc(x.c)}">${esc(x.c)} <b>−${fmt0(-x.d)}</b></button>`).join('')}</div>`:''}
+    ${abajo.length?`<div class="rep-sub">Van abajo</div><div class="vp-pills">${abajo.map(x=>`<button class="vp-pill" data-k="${esc(x.c)}">${esc(x.c)} <b>−${fmt0(-x.d)}</b></button>`).join('')}</div>`:''}
   </div>`;
 }
 
@@ -3235,7 +3235,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='175';
+const APP_VER='176';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
