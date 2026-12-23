@@ -1391,7 +1391,12 @@ function libreCalc(){
     if(aj&&aj.ult===ult&&isFinite(+aj.monto)){ via=+aj.monto; viaAj=true } }   // la corrección dura hasta el siguiente pago de viáticos
   // tarjetas: lo que debes hoy (con su fecha de pago); si tiene saldo a favor, suma
   const pagos=[], favor=[];
-  estadoTarjetas().forEach(e=>{ if(e.enCurso>0.005){ const f=e.aPagar>0.005?e.pagoF:e.pagoProxF; pagos.push({n:e.met,m:e.enCurso,f,tar:1}) }
+  // v181: por tarjeta, lo que falta del estado de cuenta + lo que compraste desde el corte (como el Excel de Juan Carlos).
+  // Las mensualidades a meses entran cuando el banco las carga en un corte (como un pago fijo futuro, no se apartan antes).
+  estadoTarjetas().forEach(e=>{ const nuevas=D.mov.filter(x=>x.o===e.met&&x.f>e.corteF&&x.f<=hoy&&!(x.t==='Gasto'&&x.msi>1)).reduce((a,x)=>a+(x.t==='Ingreso'?-x.m:x.m),0)
+      +D.mov.filter(x=>x.t==='Gasto'&&x.msi>1&&x.o===e.met).reduce((a,x)=>a+cuotasBanco(x,hoy).filter(c=>c.f>e.corteF&&c.f<=hoy).reduce((b,c)=>b+c.m,0),0);
+    const lib=Math.min(Math.max(0,-e.deuda),Math.max(0,e.aPagar+nuevas-Math.max(0,e.pagadoMonto-e.periodo)));
+    if(lib>0.005){ const f=e.aPagar>0.005?e.pagoF:e.pagoProxF; pagos.push({n:e.met,m:lib,f,tar:1}) }
     else if((sal[e.met]||0)>0.005) favor.push({n:e.met,m:sal[e.met]}) });
   // pagos fijos (recurrentes de gasto) hasta la quincena incluida, también los atrasados
   D.rec.filter(r=>r.activo&&r.t==='Gasto'&&r.prox).forEach(r=>{ let f=r.prox,k=0; while(f<=hasta&&k<12){ pagos.push({n:r.nombre,m:+r.m||0,f}); f=avanzar(f,r.frec,r.dia); k++ } });
@@ -3310,7 +3315,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='180';
+const APP_VER='181';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
