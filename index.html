@@ -455,6 +455,8 @@ details.cat-block .sub-it{width:100%;text-align:left;cursor:pointer}details.cat-
 .nga-sub{margin:14px 0 2px;font-size:calc(11px*var(--fs));font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.nga-l{padding:7px 0;border-top:1px solid var(--line);font-size:calc(14px*var(--fs))}
 .rep-sub{font-size:calc(12px*var(--fs));font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:14px 0 2px}.rep-sub small{display:block;text-transform:none;letter-spacing:0;font-weight:500}
 .mes-res .mes-l{padding:7px 0;border-top:1px solid var(--line);font-size:calc(14px*var(--fs))}.mes-res .mes-l:first-of-type{border-top:0;padding-top:0;font-weight:700}
+.edo-ed{color:var(--acc);font-size:calc(12px*var(--fs));font-weight:600;margin-left:4px}
+[data-edo]{cursor:pointer}
 </style>
 <script>/* modo claro / oscuro / seguir sistema: se activan o apagan las reglas de modo oscuro */
 window.__tema=function(t){try{var R=window.__temaR;if(!R){R=[];for(var i=0;i<document.styleSheets.length;i++){try{var rs=document.styleSheets[i].cssRules;for(var j=0;j<rs.length;j++){var r=rs[j];if(r.media&&/prefers-color-scheme:\s*dark/.test(r.media.mediaText))R.push(r)}}catch(e){}}window.__temaR=R}
@@ -999,6 +1001,48 @@ function mensualidades(x){ const n=x.msi|0, p=partes(x.f), base=cuotaMSI(x.m,n,x
   const tj=(D.tar||[]).find(t=>t.met===x.o&&t.corte), off=tj&&fecha(p[0],p[1],tj.corte)<x.f?1:0;
   for(let k=0;k<n;k++) r.push({...x,f:tj?fecha(p[0],p[1]+off+k,tj.corte):fecha(p[0],p[1]+k,p[2]),m:k===n-1?Math.round((x.m-base*(n-1))*100)/100:base,_cuota:k+1,_orig:x,_enCorte:!!tj});
   return r }
+/* v180: monto del estado de cuenta escrito por Juan Carlos (config.edo_tarjeta = {tarjeta:{corte:monto}}).
+   Si es mayor que lo que calcula la app, la diferencia es lo que el banco ya abonó a las compras a meses
+   (BBVA manda lo pagado de más al final del plan): se descuenta de la última mensualidad hacia atrás.
+   Sin monto escrito, todo queda como antes (lo pagado de más baja el siguiente pago). */
+let ADL=null;
+function edoAjustes(){ try{ return JSON.parse(D.cfg.edo_tarjeta||'{}')||{} }catch(e){ return {} } }
+function adelantosMSI(){
+  const key=(D.hoy||hoyLocal())+'|'+(D.cfg.edo_tarjeta||'')+'|'+JSON.stringify(D.tar||[])+'|'+D.met.map(m=>m.nombre+':'+m.inicial).join();
+  if(ADL&&ADL.ref===D.mov&&ADL.n===D.mov.length&&ADL.key===key) return ADL;
+  const adl=new Map(), rCorte={}, aj=edoAjustes();
+  let iniF='9999-99-99'; D.mov.forEach(x=>{ if(!x.msiAnt&&x.f<iniF) iniF=x.f });
+  (D.tar||[]).filter(t=>t.met&&t.corte).forEach(t=>{
+    const T=t.met, planes=D.mov.filter(x=>x.t==='Gasto'&&x.msi>1&&x.o===T);
+    if(!planes.length) return;
+    const met=D.met.find(m=>m.nombre===T), ev=[], pend=new Map(), cuotas=new Map();
+    let R=-(met?+met.inicial||0:0);
+    planes.forEach(x=>{ const c=mensualidades(x); cuotas.set(x,c); adl.set(x,[]);
+      if(x.msiAnt){ let p0=0; c.forEach(q=>{ if(q.f>=iniF){ p0+=q.m; ev.push([q.f,3,'c',q,x]) } }); pend.set(x,p0); R-=p0 }
+      else { pend.set(x,0); ev.push([x.f,1,'p',x.m,x]); c.forEach(q=>ev.push([q.f,3,'c',q,x])) } });
+    D.mov.forEach(x=>{ if(x.msiAnt||(x.t==='Gasto'&&x.msi>1)) return;
+      if(x.o===T){ if(x.t==='Ingreso') ev.push([x.f,2,'a',x.m]); else ev.push([x.f,1,'g',x.m]) }
+      if(x.t==='Transferencia'&&x.d===T) ev.push([x.f,2,'a',x.m]) });
+    Object.entries(aj[T]||{}).forEach(([f,m])=>ev.push([f,4,'e',+m]));
+    ev.sort((a,b)=>a[0].localeCompare(b[0])||a[1]-b[1]);
+    const totA=x=>adl.get(x).reduce((a,z)=>a+z.m,0);
+    const abonar=(f,monto)=>{   // lo que sobra va a los planes que terminan al último
+      let r=monto; [...pend.keys()].sort((a,b)=>cuotas.get(b).at(-1).f.localeCompare(cuotas.get(a).at(-1).f)).forEach(x=>{
+        const q=Math.min(r,pend.get(x)); if(q>0.004){ adl.get(x).push({f,m:Math.round(q*100)/100}); pend.set(x,pend.get(x)-q); r-=q } });
+      return monto-r };
+    ev.forEach(([f,,k,v,x])=>{
+      if(k==='g') R+=v;
+      else if(k==='p') pend.set(x,pend.get(x)+v);
+      else if(k==='a') R-=v;
+      else if(k==='c'){ const m=cuotaAjustada(cuotas.get(x),v._cuota-1,totA(x)); pend.set(x,pend.get(x)-m); R+=m }
+      else if(k==='e'){ rCorte[T+'|'+f]=R; if(v-R>0.004) R+=abonar(f,v-R) } });
+  });
+  ADL={ref:D.mov,n:D.mov.length,key,adl,rCorte}; return ADL }
+function cuotaAjustada(c,k,A){ let desp=0; for(let i=c.length-1;i>k;i--) desp+=c[i].m; return Math.max(0,Math.round((c[k].m-Math.max(0,A-desp))*100)/100) }
+/* mensualidades como las cobra el banco al día `hasta` (con lo adelantado hasta ese día) */
+function cuotasBanco(x,hasta){ const c=mensualidades(x), L=(adelantosMSI().adl.get(x)||[]).filter(z=>z.f<=hasta), A=L.reduce((a,z)=>a+z.m,0);
+  if(A<0.005) return c; return c.map((q,k)=>({...q,m:cuotaAjustada(c,k,A)})) }
+function adelantado(x,hasta){ return (adelantosMSI().adl.get(x)||[]).filter(z=>z.f<=hasta).reduce((a,z)=>a+z.m,0) }
 function movsR(){
   const hoy=D.hoy||hoyLocal();
   if(MR&&MR.ref===D.mov&&MR.n===D.mov.length&&MR.hoy===hoy) return MR.v;   // se rehace si cambian los movimientos o el día
@@ -1009,10 +1053,10 @@ function movsR(){
 function planesMSI(m){ m=m||(D.hoy||hoyLocal()).slice(0,7);
   // k = mensualidades ya cargadas (hasta hoy si es el mes actual, o hasta fin de ese mes); falta = las que no se han cargado
   const hoy=D.hoy||hoyLocal(), ref=m===hoy.slice(0,7)?hoy:m+'-31';
-  return D.mov.filter(x=>x.t==='Gasto'&&x.msi>1).map(x=>{ const c=mensualidades(x), ini=c[0].f.slice(0,7), fin=c[c.length-1].f.slice(0,7);
+  return D.mov.filter(x=>x.t==='Gasto'&&x.msi>1).map(x=>{ const c=cuotasBanco(x,hoy<ref?hoy:ref), ini=c[0].f.slice(0,7), fin=c[c.length-1].f.slice(0,7), adl=adelantado(x,hoy<ref?hoy:ref);
     const k=c.filter(q=>q.f<=ref).length;
     const falta=c.filter(q=>q.f>ref).reduce((a,q)=>a+q.m,0);
-    return {x,c,ini,fin,k,cuota:c[0].m,falta,activo:fin>=m&&ini<=m,futuro:ini>m,nombre:x.n||x.s||x.c} }) }
+    return {x,c,ini,fin,k,cuota:c[0].m,falta,adl,activo:fin>=m&&ini<=m,futuro:ini>m,nombre:x.n||x.s||x.c} }) }
 function saldos(hasta){   // hasta (opcional): saldo al final de ese día
   const s={}; D.met.forEach(m=>s[m.nombre]=m.inicial);
   D.mov.forEach(x=>{
@@ -1054,16 +1098,18 @@ function estadoTarjetas(){
     // A pagar = pago del periodo − todas las transferencias a la tarjeta desde el día después del corte (sin pasar de la deuda de hoy).
     // Si da 0 no hay nada que avisar.
     const deuda=sal[t.met]||0, deudaCorte=saldos(corte)[t.met]||0;
-    const msiFalta=D.mov.filter(x=>x.t==='Gasto'&&x.msi>1&&x.o===t.met&&x.f<=corte).reduce((a,x)=>a+mensualidades(x).filter(c=>c.f>corte).reduce((b,c)=>b+c.m,0),0);
-    const periodo=Math.max(0,-deudaCorte-msiFalta);
+    const msiFalta=D.mov.filter(x=>x.t==='Gasto'&&x.msi>1&&x.o===t.met&&x.f<=corte).reduce((a,x)=>a+cuotasBanco(x,corte).filter(c=>c.f>corte).reduce((b,c)=>b+c.m,0),0);   // v180: con lo adelantado
+    const ov=(edoAjustes()[t.met]||{})[corte], rc=adelantosMSI().rCorte[t.met+'|'+corte];
+    const periodoCalc=ov!=null&&rc!=null?Math.max(0,Math.round(rc*100)/100):Math.max(0,-deudaCorte-msiFalta);
+    const periodo=ov!=null?Math.max(0,+ov):Math.max(0,-deudaCorte-msiFalta);   // v180: monto del estado de cuenta escrito por él
     const aPagar=Math.max(0,Math.min(periodo-pagadoMonto,Math.max(0,-deuda)));
     // Lo que llevas para el próximo corte, a la fecha = deuda de hoy − mensualidades a meses que caen después de ese corte.
     // Ya incluye las mensualidades que se cargan en ese corte y descuenta lo pagado de más sobre el corte anterior.
-    const msiDespues=D.mov.filter(x=>x.t==='Gasto'&&x.msi>1&&x.o===t.met&&x.f<=hoy).reduce((a,x)=>a+mensualidades(x).filter(c=>c.f>pc).reduce((b,c)=>b+c.m,0),0);
+    const msiDespues=D.mov.filter(x=>x.t==='Gasto'&&x.msi>1&&x.o===t.met&&x.f<=hoy).reduce((a,x)=>a+cuotasBanco(x,hoy).filter(c=>c.f>pc).reduce((b,c)=>b+c.m,0),0);
     const enCurso=Math.max(0,-deuda-msiDespues);
     const q=partes(pc); let pagoProx=fecha(q[0],q[1],t.pago); if(pagoProx<=pc) pagoProx=fecha(q[0],q[1]+1,t.pago);
     return {...t,corteF:corte,pagoF:pago,proxCorte:pc,pagoProxF:pagoProx,dias:dias(hoy,pago),diasCorte:dias(hoy,pc),
-      pagado:aPagar<0.005,pagadoMonto,deuda,deudaCorte,msiFalta,periodo,aPagar,enCurso};
+      pagado:aPagar<0.005,pagadoMonto,deuda,deudaCorte,msiFalta,periodo,periodoCalc,edo:ov!=null,aPagar,enCurso};
   });
 }
 /* utilización de tarjetas: deuda actual ÷ límite de crédito, contra el tope que elijas */
@@ -1389,6 +1435,26 @@ function formViaticos(){
     syncing(false) };
   $('#vSave').onclick=()=>{ const m=parseFloat(String($('#vMonto').value).replace(/[^0-9.]/g,'')); if(!isFinite(m)) return; guardar(JSON.stringify({ult:L.ult,monto:Math.round(m*100)/100})) };
   const va=$('#vAuto'); if(va) va.onclick=()=>guardar('');
+}
+function formEdoTarjeta(met){   // v180: monto del estado de cuenta (vale para ese corte)
+  const e=estadoTarjetas().find(z=>z.met===met); if(!e) return;
+  $('#sheet2Title').textContent='Por pagar · '+met;
+  $('#form2Body').innerHTML=`<p class="small muted" style="margin:0 0 10px">Corte ${fCorta(e.corteF)} · límite ${fCorta(e.pagoF)}<br>La app calcula ${fmt(e.periodoCalc)}</p>
+    <div class="lbl">Tu estado de cuenta dice</div><div class="field ce" contenteditable="true" role="textbox" data-ce id="eMonto" inputmode="decimal" data-num="decimal" enterkeyhint="done">${Math.round(e.periodo*100)/100}</div>
+    <p class="small muted" style="margin:8px 0 0">Vale hasta el próximo corte (${fCorta(e.proxCorte)}).</p>`;
+  kpCampo($('#eMonto'),'sheet2');
+  $('#form2Foot').innerHTML=`${e.edo?'<button class="btn" id="eAuto" style="flex:1">Usar el cálculo</button>':''}<button class="btn pri" id="eSave" style="flex:1">Guardar</button>`;
+  abrirModal('sheet2');
+  const guardar=async m=>{ const aj=edoAjustes(), o={...(aj[met]||{})};
+    if(m==null) delete o[e.corteF]; else o[e.corteF]=m;
+    const ks=Object.keys(o).sort().slice(-24), o2={}; ks.forEach(k=>o2[k]=o[k]);   // se guardan los últimos 2 años
+    if(ks.length) aj[met]=o2; else delete aj[met];
+    const v=JSON.stringify(aj); syncing(true);
+    try{ await api('guardarConfig','edo_tarjeta',v); D.cfg.edo_tarjeta=v; store.set(CACHE_KEY,D); cerrarModal('sheet2'); render() }
+    catch(err){ toast('Error: '+(err.message||err)) }
+    syncing(false) };
+  $('#eSave').onclick=()=>{ const m=parseFloat(String($('#eMonto').value).replace(/[^0-9.]/g,'')); if(!isFinite(m)) return; guardar(Math.round(m*100)/100) };
+  const ea=$('#eAuto'); if(ea) ea.onclick=()=>guardar(null);
 }
 function formCtasDisp(){
   $('#sheet2Title').textContent='Cuentas para lo libre';
@@ -1966,7 +2032,7 @@ function msiCardHTML(){
   // plan sin pagos pendientes (ya se cargó el último): "✓ Terminado"; sigue en la lista el resto del mes y luego desaparece
   const filaFin=p=>`<button class="al-row msi-row" data-mov="${esc(p.x.id)}"><div class="av cav" style="${tinte(color(p.x.c))}">${icoCat(p.x.c)}</div><div class="mid"><div class="t1">${esc(p.nombre)}</div><div class="t2">${esc(p.x.o)} · ${p.x.msi} de ${p.x.msi} · último cargo ${fCorta(p.c[p.x.msi-1].f)}</div></div><div class="right"><span class="badge" style="background:var(--ing-soft);color:var(--ing);margin:0">✓ Terminado</span></div></button>`;
   const fila=p=>p.falta<=0.005?filaFin(p):`<button class="al-row msi-row" data-mov="${esc(p.x.id)}"><div class="av cav" style="${tinte(color(p.x.c))}">${icoCat(p.x.c)}</div><div class="mid"><div class="t1">${esc(p.nombre)}</div><div class="t2">${(()=>{ const sig=Math.min(p.k+1,p.x.msi), q=p.c[sig-1], ult=sig===p.x.msi;   // el pago que sigue (el que se va a hacer), no el último que se cargó
-        return esc(p.x.o)+' · '+(ult?'último pago ('+sig+' de '+p.x.msi+')':'pago '+sig+' de '+p.x.msi)+(p.k<p.x.msi?' el '+fCorta(q.f):'')+(ult?'':' · termina '+mesCorto(p.fin).toLowerCase()+' '+p.fin.slice(0,4)) })()}</div></div><div class="right"><div class="num" style="font-weight:700">${fmt((p.c[Math.min(p.k,p.x.msi-1)]).m)}${p.k+1>=p.x.msi?'':'<small class="muted">/mes</small>'}</div><div class="small muted">faltan ${fmt(p.falta)}</div></div></button>`;
+        return esc(p.x.o)+' · '+(ult?'último pago ('+sig+' de '+p.x.msi+')':'pago '+sig+' de '+p.x.msi)+(p.k<p.x.msi?' el '+fCorta(q.f):'')+(ult?'':' · termina '+mesCorto(p.fin).toLowerCase()+' '+p.fin.slice(0,4))+(p.adl>0.005?' · adelantaste '+fmt(p.adl):'') })()}</div></div><div class="right"><div class="num" style="font-weight:700">${fmt((p.c[Math.min(p.k,p.x.msi-1)]).m)}${p.k+1>=p.x.msi?'':'<small class="muted">/mes</small>'}</div><div class="small muted">faltan ${fmt(p.falta)}</div></div></button>`;
   return `<div class="card"><h2>Meses sin intereses</h2><div class="hero" style="margin-bottom:8px">
     <div class="stat"><small>Mensualidades este mes</small><b class="num">${fmt(esteMes)}</b>${pct!=null?`<div class="delta ${pct>=MSI_TOPE?'gas':'muted'}">${pct.toFixed(0)}% de tu ingreso${pct>=MSI_TOPE?' · alto':''}</div>`:''}</div>
     <div class="stat"><small>Te falta pagar</small><b class="num">${fmt(falta)}</b>${(()=>{const n=act.filter(p=>p.falta>0.005).length;return `<div class="delta muted">${n} ${n===1?'plan activo':'planes activos'}</div>`})()}</div></div>
@@ -1989,17 +2055,17 @@ function rTarjetas(el){
     const pc=partes(e.corteF), corteAnt=fecha(pc[0],pc[1]-1,e.corte);
     const ant=movsR().filter(x=>x.o===t&&x.t==='Gasto'&&x.f>corteAnt&&x.f<=e.corteF).reduce((a,x)=>a+x.m,0);
     // lo que falta de compras a meses que el banco aún no cobra (mensualidades después del último corte)
-    const msiPend=D.mov.filter(x=>x.t==='Gasto'&&x.msi>1&&x.o===t).reduce((a,x)=>a+mensualidades(x).filter(c=>c.f>e.corteF).reduce((b,c)=>b+c.m,0),0);
+    const msiPend=D.mov.filter(x=>x.t==='Gasto'&&x.msi>1&&x.o===t).reduce((a,x)=>a+cuotasBanco(x,hoy).filter(c=>c.f>e.corteF).reduce((b,c)=>b+c.m,0),0);
     const deuda=Math.abs(Math.min(0,sal[t]||0)), nMsi=g.filter(x=>x._cuota).reduce((a,x)=>a+x.m,0);
     const estado=e.periodo<=0.005?'<span class="small muted">Sin pago</span>'
       :e.aPagar<=0.005?'<span class="badge" style="background:var(--ing-soft);color:var(--ing);margin:0">✓ Pagado</span>'
       :`<span class="badge ${e.dias<0||e.dias<=3?'red':'amber'}" style="margin:0">${e.dias<0?'Vencido':e.pagadoMonto>0.005?'Faltan '+fmt(e.aPagar):e.dias===0?'Hoy':cuando(e.dias)}</span>`;
-    const fila=(t1,t2,v,v2,cls,first)=>`<div style="display:flex;align-items:center;gap:10px;padding:10px 0;${first?'':'border-top:1px solid var(--line)'}"><div style="flex:1;min-width:0"><div style="font-weight:600">${t1}</div><div class="small muted">${t2}</div></div><div style="text-align:right"><div class="num ${cls||''}" style="font-weight:700">${v}</div><div class="small muted">${v2}</div></div></div>`;
+    const fila=(t1,t2,v,v2,cls,first,attr)=>`<div ${attr||''} style="display:flex;align-items:center;gap:10px;padding:10px 0;${first?'':'border-top:1px solid var(--line)'}"><div style="flex:1;min-width:0"><div style="font-weight:600">${t1}</div><div class="small muted">${t2}</div></div><div style="text-align:right"><div class="num ${cls||''}" style="font-weight:700">${v}</div><div class="small muted">${v2}</div></div></div>`;
     const u=utilizacion().find(x=>x.met===t);
     return {t,tot,html:`<div class="card"><h2 style="display:flex;justify-content:space-between"><span>${esc(t)}</span><span class="badge ${e.diasCorte<=3?'amber':''}" style="${e.diasCorte>3?'background:var(--acc-soft);color:var(--acc)':''}">corte ${e.diasCorte===0?'hoy':cuando(e.diasCorte)}</span></h2>
       ${e.aPagar<=0.005   // corte anterior ya cubierto (o sin nada que pagar): lo que llevas para el próximo corte, a la fecha
         ?fila('Por pagar','Corte '+fCorta(e.proxCorte)+' · límite '+fCorta(e.pagoProxF),fmt(e.enCurso),'<span class="badge" style="background:var(--acc-soft);color:var(--acc);margin:0">a la fecha</span>','',true)
-        :fila('Por pagar','Corte '+fCorta(e.corteF)+' · límite '+fCorta(e.pagoF),fmt(e.periodo),estado,'',true)}
+        :fila('Por pagar <span class="edo-ed">Editar</span>','Corte '+fCorta(e.corteF)+' · límite '+fCorta(e.pagoF)+(e.edo?'<br>Del estado de cuenta':''),fmt(e.periodo),estado,'',true,'data-edo="'+esc(t)+'" role="button" tabindex="0"')}
       ${(()=>{ const nC=g.filter(x=>!x._cuota).length, nM=g.length-nC;   // las mensualidades no son compras nuevas
         const det=nC+(nC===1?' compra':' compras')+(nM?' + '+nM+(nM===1?' mensualidad':' mensualidades'):'');
         return fila('Gastado este periodo',fCorta(addDays(e.corteF,1))+' – '+fCorta(e.proxCorte)+' · '+det,fmt(tot),'anterior '+fmt(ant)) })()}
@@ -2008,6 +2074,7 @@ function rTarjetas(el){
   const sinCfg=bloques.filter(b=>b.sinCfg);
   el.innerHTML=msiCardHTML()+(bloques.filter(b=>!b.sinCfg).map(b=>b.html).join('')+(sinCfg.length?`<div class="card"><h2>Sin día de corte</h2>${sinCfg.map(b=>`<div class="set-item"><div class="mid">${esc(b.t)}</div><button class="tiny-btn" data-cfg="${esc(b.t)}">Configurar</button></div>`).join('')}</div>`:'')||'<div class="empty">No tienes tarjetas de crédito.</div>');
   el.querySelectorAll('[data-cfg]').forEach(b=>b.onclick=()=>formCat('met',D.met.find(m=>m.nombre===b.dataset.cfg)));
+  el.querySelectorAll('[data-edo]').forEach(b=>{ b.onclick=()=>formEdoTarjeta(b.dataset.edo); b.onkeydown=ev=>{ if(ev.key==='Enter') formEdoTarjeta(b.dataset.edo) } });
   el.querySelectorAll('[data-mov]').forEach(b=>b.onclick=()=>{const m=D.mov.find(x=>x.id===b.dataset.mov);if(m)abrirForm(m)});
 }
 
@@ -3243,7 +3310,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='179';
+const APP_VER='180';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
