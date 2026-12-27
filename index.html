@@ -59,7 +59,10 @@ svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-l
 main{padding:0 16px}
 .view{display:none}.view.on{display:block}
 .card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:16px;margin-bottom:12px}
-.card h2{font-size:calc(13px*var(--fs));font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:0 0 10px}
+/* v186: títulos de tarjeta en minúsculas, 18 px negrita, color normal (Material 3); más grandes que los renglones (15 px) */
+.card h2{font-size:calc(18px*var(--fs));font-weight:700;color:var(--ink);margin:0 0 10px}
+/* v186: centavos más chicos en las cifras grandes */
+.cts{font-size:.62em;opacity:.75}
 .muted{color:var(--muted)}.small{font-size:calc(13px*var(--fs))}
 .num{font-variant-numeric:tabular-nums}
 .gas{color:var(--gas)}.ing{color:var(--ing)}.tra{color:var(--tra)}
@@ -606,6 +609,7 @@ const PALETA=['#6D28D9','#DB2777','#EA580C','#CA8A04','#16A34A','#0891B2','#2563
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>(n<0?'-':'')+'$'+Math.abs(n).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtG=n=>{const t=fmt(n),i=t.lastIndexOf('.');return i<0?t:t.slice(0,i)+'<span class="cts">'+t.slice(i)+'</span>'};   // v186: cifra grande con centavos chicos
 const fmt0=n=>(n<0?'-':'')+'$'+Math.abs(Math.round(n)).toLocaleString('es-MX');
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 function hoyLocal(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -1437,8 +1441,8 @@ function libreHTML(){
   const subVia=L.viaAj?'Asignado':'Calculado · '+L.viaD+(L.viaD===1?' día':' días');
   return `<div class="lib">
     <div class="lib-t"><span>Libre hasta ${L.esQ?'tu quincena':'fin de mes'}</span><button class="tiny-btn" id="libCtas" style="text-transform:none;letter-spacing:0">Cuentas</button></div>
-    <div class="lib-cajas"><div class="lib-caja ok"><div class="small muted">Tienes y te entra</div><div class="num ing">${fmt(ent)}</div></div><div class="lib-caja mal"><div class="small muted">Pagas</div><div class="num gas">${fmt(sal)}</div></div></div>
-    <div class="lib-tot"><div><b>${neg?'Te faltan':'Te quedan libres'}</b><div class="small muted">al ${fCorta(L.hasta)}, ${L.esQ?'tu quincena':'fin de mes'}</div></div><b class="num ${neg?'gas':'ing'}">${fmt(Math.abs(L.libre))}</b></div>
+    <div class="lib-cajas"><div class="lib-caja ok"><div class="small muted">Tienes y te entra</div><div class="num ing">${fmtG(ent)}</div></div><div class="lib-caja mal"><div class="small muted">Pagas</div><div class="num gas">${fmtG(sal)}</div></div></div>
+    <div class="lib-tot"><div><b>${neg?'Te faltan':'Te quedan libres'}</b><div class="small muted">al ${fCorta(L.hasta)}, ${L.esQ?'tu quincena':'fin de mes'}</div></div><b class="num ${neg?'gas':'ing'}">${fmtG(Math.abs(L.libre))}</b></div>
     ${neg?`<div class="small" style="color:var(--gas);margin-top:6px">Tendrías que usar ${fmt(-L.libre)} de tus ahorros antes del ${fCorta(L.hasta)}.</div>`:''}
     <div class="lib-l">
     ${fila('','En cuentas',L.ctas.length?L.ctas.length+(L.ctas.length===1?' cuenta':' cuentas'):'elige tus cuentas',fmt(L.cuentas),' title="'+esc(L.ctas.join(', '))+'"')}
@@ -1577,16 +1581,16 @@ function preTodo(){ try{return localStorage.getItem(PRE_KEY)==='1'}catch(e){retu
 // Balance (Inicio y Reportes → Resumen): una fila de 3 columnas iguales; nota opcional bajo Gastos (p. ej. promedio por mes)
 function balanceHTML(tit,ing,gas,notaGas){ const b=ing-gas, cb=Math.abs(b)<0.005?'':b>0?'ing':'gas';
   return `<h2>${tit}</h2><div class="bal3">
-    <div class="stat"><small>Ingresos</small><b class="num ing">${fmt(ing)}</b></div>
-    <div class="stat"><small>Gastos</small><b class="num gas">${fmt(gas)}</b>${notaGas?`<div class="muted bal3n bal3w">${notaGas}</div>`:''}</div>
-    <div class="stat"><small>Balance</small><b class="num ${cb}" style="font-weight:800">${fmt(b)}</b><div class="muted bal3n">ingresos − gastos</div></div>
+    <div class="stat"><small>Ingresos</small><b class="num ing">${fmtG(ing)}</b></div>
+    <div class="stat"><small>Gastos</small><b class="num gas">${fmtG(gas)}</b>${notaGas?`<div class="muted bal3n bal3w">${notaGas}</div>`:''}</div>
+    <div class="stat"><small>Balance</small><b class="num ${cb}" style="font-weight:800">${fmtG(b)}</b><div class="muted bal3n">ingresos − gastos</div></div>
   </div>` }
 // Patrimonio (Inicio y Cuentas): Disponible · Deuda · Neto en una fila, igual que Balance
 function patrimonioHTML(tit,disp,deuda){
   return `<h2>${tit}</h2><div class="bal3">
-    <div class="stat"><small>Disponible</small><b class="num">${fmt(disp)}</b><div class="muted bal3n">todas tus cuentas</div></div>
-    <div class="stat"><small>Deuda</small><b class="num gas">${fmt(Math.abs(deuda))}</b><div class="muted bal3n">en tarjetas</div></div>
-    <div class="stat"><small>Neto</small><b class="num" style="font-weight:800">${fmt(disp+deuda)}</b><div class="muted bal3n">disponible − deuda</div></div></div>` }
+    <div class="stat"><small>Disponible</small><b class="num">${fmtG(disp)}</b><div class="muted bal3n">todas tus cuentas</div></div>
+    <div class="stat"><small>Deuda</small><b class="num gas">${fmtG(Math.abs(deuda))}</b><div class="muted bal3n">en tarjetas</div></div>
+    <div class="stat"><small>Neto</small><b class="num" style="font-weight:800">${fmtG(disp+deuda)}</b><div class="muted bal3n">disponible − deuda</div></div></div>` }
 function presupuestoHTML(byC,fuera){
   if(!D.pre.length) return `<div class="card" style="display:flex;align-items:center;gap:10px"><div class="mid small muted" style="flex:1">Aún no tienes presupuestos por categoría.</div><button class="tiny-btn" id="goPre">Definir</button></div>`;
   const hoy=D.hoy||hoyLocal(), esActual=S.mes===hoy.slice(0,7);
@@ -2023,9 +2027,9 @@ function ritmoCardHTML(m){
   const conPre=totalPre()>0&&layoutInicio().some(x=>x.id==='pre'&&x.on);   // v175: "Llevas" y la nota de viáticos ya están en Presupuesto del mes
   return `<div class="card"><h2>Ritmo de gasto</h2>
     <div class="bal3${conPre?' dos':''}" style="margin-bottom:8px">
-      ${conPre?'':`<div class="stat"><small>Llevas al día ${dia}</small><b class="num gas">${fmt(llevo)}</b></div>`}
-      <div class="stat"><small>${mesCorto(pm)} al día ${Math.min(dia,dp)}</small><b class="num">${fmt(prevAl)}</b>${prevAl?`<div class="delta ${dif>0?'gas':'ing'}">${dif>0?'▲':'▼'} Vas ${Math.abs(dif).toFixed(0)}% ${dif>0?'arriba':'abajo'} de ${mesCorto(pm).toLowerCase()}</div>`:''}</div>
-      ${proy?`<div class="stat"><small>Proyección al cierre</small><b class="num">${fmt(proy)}</b><div class="delta muted">${P.n?'Según tu ritmo de '+(P.n===1?'el último mes':'los últimos '+P.n+' meses'):'Si sigues gastando igual cada día'}</div></div>`:''}
+      ${conPre?'':`<div class="stat"><small>Llevas al día ${dia}</small><b class="num gas">${fmtG(llevo)}</b></div>`}
+      <div class="stat"><small>${mesCorto(pm)} al día ${Math.min(dia,dp)}</small><b class="num">${fmtG(prevAl)}</b>${prevAl?`<div class="delta ${dif>0?'gas':'ing'}">${dif>0?'▲':'▼'} Vas ${Math.abs(dif).toFixed(0)}% ${dif>0?'arriba':'abajo'} de ${mesCorto(pm).toLowerCase()}</div>`:''}</div>
+      ${proy?`<div class="stat"><small>Proyección al cierre</small><b class="num">${fmtG(proy)}</b><div class="delta muted">${P.n?'Según tu ritmo de '+(P.n===1?'el último mes':'los últimos '+P.n+' meses'):'Si sigues gastando igual cada día'}</div></div>`:''}
     </div>
     ${svgLineas([{v:prom,color:'#F59E0B',punteada:true,ancho:1.8},{v:prev,color:'var(--tra)',ancho:2},{v:cur,color:'var(--gas)',punto:true,ancho:2.6}],n,{xlab:[[0,'1'],[9,'10'],[19,'20'],[n-1,String(n)]],marca:esAct?dia-1:null,tope:totalPre()})}
     ${leyenda([['var(--gas)',mesNombre(m)],['var(--tra)',mesNombre(pm)],['#F59E0B','Promedio 3 meses'],...(totalPre()>0?[['color-mix(in srgb,var(--ink) 50%,transparent)','Presupuesto']]:[])])}
@@ -2068,8 +2072,8 @@ function msiCardHTML(){
   const fila=p=>p.falta<=0.005?filaFin(p):`<button class="al-row msi-row" data-mov="${esc(p.x.id)}"><div class="av cav" style="${tinte(color(p.x.c))}">${icoCat(p.x.c)}</div><div class="mid"><div class="t1">${esc(p.nombre)}</div><div class="t2">${(()=>{ const sig=Math.min(p.k+1,p.x.msi), q=p.c[sig-1], ult=sig===p.x.msi;   // el pago que sigue (el que se va a hacer), no el último que se cargó
         return esc(p.x.o)+' · '+(ult?'último pago ('+sig+' de '+p.x.msi+')':'pago '+sig+' de '+p.x.msi)+(p.k<p.x.msi?' el '+fCorta(q.f):'')+(ult?'':' · termina '+mesCorto(p.fin).toLowerCase()+' '+p.fin.slice(0,4))+(p.adl>0.005?' · adelantaste '+fmt(p.adl):'') })()}</div></div><div class="right"><div class="num" style="font-weight:700">${fmt((p.c[Math.min(p.k,p.x.msi-1)]).m)}${p.k+1>=p.x.msi?'':'<small class="muted">/mes</small>'}</div><div class="small muted">faltan ${fmt(p.falta)}</div></div></button>`;
   return `<div class="card"><h2>Meses sin intereses</h2><div class="hero" style="margin-bottom:8px">
-    <div class="stat"><small>Mensualidades este mes</small><b class="num">${fmt(esteMes)}</b>${pct!=null?`<div class="delta ${pct>=MSI_TOPE?'gas':'muted'}">${pct.toFixed(0)}% de tu ingreso${pct>=MSI_TOPE?' · alto':''}</div>`:''}</div>
-    <div class="stat"><small>Te falta pagar</small><b class="num">${fmt(falta)}</b>${(()=>{const n=act.filter(p=>p.falta>0.005).length;return `<div class="delta muted">${n} ${n===1?'plan activo':'planes activos'}</div>`})()}</div></div>
+    <div class="stat"><small>Mensualidades este mes</small><b class="num">${fmtG(esteMes)}</b>${pct!=null?`<div class="delta ${pct>=MSI_TOPE?'gas':'muted'}">${pct.toFixed(0)}% de tu ingreso${pct>=MSI_TOPE?' · alto':''}</div>`:''}</div>
+    <div class="stat"><small>Te falta pagar</small><b class="num">${fmtG(falta)}</b>${(()=>{const n=act.filter(p=>p.falta>0.005).length;return `<div class="delta muted">${n} ${n===1?'plan activo':'planes activos'}</div>`})()}</div></div>
     <div class="small muted" style="margin:6px 0 2px">Próximos 12 meses</div>
     <div class="cols" style="height:130px">${meses.map((m,i)=>`<div class="col" title="${mesNombre(m)}: ${fmt(tot[i])}"><span class="num" style="font-size:min(calc(10px*var(--fs)),2.6vw)">${tot[i]&&(i===0||fmtK(tot[i])!==fmtK(tot[i-1]))?fmtK(tot[i]):''}</span><div class="stack" style="height:${tot[i]/maxT*100}%">${tarj.map(t=>por[i][t]?`<i style="flex:${por[i][t]};background:${ct(t)}"></i>`:'').join('')}</div><span>${mesCorto(m)}</span></div>`).join('')}</div>
     ${tarj.length>1?leyenda(tarj.map(t=>[ct(t),t])):''}
@@ -3352,7 +3356,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='185';
+const APP_VER='186';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
