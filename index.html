@@ -142,6 +142,7 @@ main{padding:0 16px}
 .empty{text-align:center;color:var(--muted);padding:30px 10px}
 /* chips */
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.wg-rango{width:100%;margin:6px 0 4px;accent-color:var(--acc);height:28px}   /* v189: transparencia del fondo del widget */
 .chips::-webkit-scrollbar{display:none}
 .chips.wrap{flex-wrap:wrap;overflow:visible}
 .chip{flex:none;padding:8px 13px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:calc(14px*var(--fs));white-space:nowrap}
@@ -2277,6 +2278,8 @@ function rAjustes(){
     <div class="lbl" style="margin-top:4px">Letra de la lista</div><div class="chips wrap">${WG_LETRAS.map(([k,l])=>`<button class="chip ${String(WG_LETRA())===k?'on':''}" data-wg-letra="${k}">${l}</button>`).join('')}</div>
     <div class="lbl">Letras e íconos</div><div class="chips wrap">${WG_TEMAS.map(([k,l])=>`<button class="chip ${String(WG_TEMA())===k?'on':''}" data-wg-tema="${k}">${l}</button>`).join('')}</div>
     <div class="small muted" style="margin-top:6px">Claras para fondos de pantalla oscuros; oscuras para fondos claros.</div>
+    <div class="lbl">Fondo</div><div class="chips wrap">${WG_FONDOS.map(([k,l])=>`<button class="chip ${WG_FONDO()===k?'on':''}" data-wg-fondo="${k}">${l}</button>`).join('')}</div>
+    ${WG_FONDO()!=='no'?`<div class="lbl">Transparencia · <span id="wgTrV">${WG_TRANSP()}%</span></div><input type="range" class="wg-rango" id="wgTr" min="0" max="90" step="10" value="${WG_TRANSP()}" aria-label="Transparencia del fondo del widget">`:''}
   </div>`:''}
   <div class="card"><h2>Seguridad</h2>
     <div class="set-item" style="border:0"><label class="sw"><input type="checkbox" id="candSw" ${CAND()?'checked':''}><span></span></label><div class="mid"><div>Bloqueo con huella o PIN</div><div class="small muted">Al abrir y tras 5 min fuera</div></div></div>
@@ -2344,7 +2347,7 @@ function rAjustes(){
   if(AV_OK()){ el.querySelector('#avSw').onchange=e=>cambiarAvisos(e.target.checked);
     bindDD(el,'avHora',v=>{ const A=AVISO(); A.h=+v; store.set(AV_KEY,A); const y=scrollY; rAjustes(); window.scrollTo(0,y); programarAvisos(); toast('Resumen a las '+horaTxt(A.h)) });
     el.querySelector('#avProbar').onclick=probarAviso }
-  el.querySelectorAll('[data-ap-tema],[data-ap-catcol],[data-ap-letra],[data-ap-dens],[data-ap-acc]').forEach(b=>b.onclick=()=>{ if(b.dataset.apTema) AP.tema=b.dataset.apTema; if(b.dataset.apCatcol){ const k=b.dataset.apCatcol; AP.sinIco=k==='oc'; if(k!=='oc') AP.catCol=k==='si' } if(b.dataset.apLetra) AP.letra=b.dataset.apLetra; if(b.dataset.apDens) AP.dens=b.dataset.apDens; if(b.dataset.apAcc) AP.acc=b.dataset.apAcc;
+  el.querySelectorAll('[data-ap-tema],[data-ap-catcol],[data-ap-letra],[data-ap-dens],[data-ap-acc]').forEach(b=>b.onclick=()=>{ if(b.dataset.apTema) AP.tema=b.dataset.apTema; if(b.dataset.apCatcol){ const k=b.dataset.apCatcol; AP.sinIco=k==='oc'; if(k!=='oc') AP.catCol=k==='si' } if(b.dataset.apLetra) AP.letra=b.dataset.apLetra; if(b.dataset.apDens) AP.dens=b.dataset.apDens; if(b.dataset.apAcc){ AP.acc=b.dataset.apAcc; WG_ULT=''; setTimeout(widgetSync,0) }
     store.set(AP_KEY,AP); aplicarApariencia(); const y=scrollY; rAjustes(); window.scrollTo(0,y) });
   const lay=layoutInicio(), y0=()=>scrollY;
   const aplicar=l=>{const y=y0();guardarLayout(l);rAjustes();window.scrollTo(0,y)};
@@ -2354,6 +2357,9 @@ function rAjustes(){
   el.querySelector('#nr').onclick=()=>formRec();
   el.querySelectorAll('[data-wg-letra]').forEach(b=>b.onclick=()=>{ AP.wgLetra=+b.dataset.wgLetra; store.set(AP_KEY,AP); WG_ULT=''; widgetSync(); const y=scrollY; rAjustes(); window.scrollTo(0,y) });
   el.querySelectorAll('[data-wg-tema]').forEach(b=>b.onclick=()=>{ AP.wgTema=+b.dataset.wgTema; store.set(AP_KEY,AP); WG_ULT=''; widgetSync(); const y=scrollY; rAjustes(); window.scrollTo(0,y) });
+  /* v189: fondo del widget; al elegir Blanco pone letras oscuras y con Negro o Acento letras claras (se pueden cambiar después) */
+  el.querySelectorAll('[data-wg-fondo]').forEach(b=>b.onclick=()=>{ const k=b.dataset.wgFondo; AP.wgFondo=k; if(k==='blanco') AP.wgTema=1; else if(k!=='no') AP.wgTema=0; store.set(AP_KEY,AP); WG_ULT=''; widgetSync(); const y=scrollY; rAjustes(); window.scrollTo(0,y) });
+  const wgTr=el.querySelector('#wgTr'); if(wgTr){ wgTr.oninput=()=>{ const v=el.querySelector('#wgTrV'); if(v) v.textContent=wgTr.value+'%' }; wgTr.onchange=()=>{ AP.wgTransp=+wgTr.value; store.set(AP_KEY,AP); WG_ULT=''; widgetSync() } }
   el.querySelectorAll('[data-ap-etq]').forEach(b=>b.onclick=()=>{ AP.sinEtq=b.dataset.apEtq==='no'; store.set(AP_KEY,AP); const y=scrollY; rAjustes(); window.scrollTo(0,y) });
   el.querySelectorAll('[data-etq-ed]').forEach(b=>b.onclick=()=>formEtq(b.dataset.etqEd));
   el.querySelector('#etqNueva').onclick=()=>formEtq('');
@@ -2808,9 +2814,14 @@ const WG_LETRA=()=>{ const v=+AP.wgLetra; return v===0||v===2?v:1 };
 /* APK 14: color de letras e íconos del widget (Ajustes → Widget; por dispositivo): 0 Claras (fondos oscuros), 1 Oscuras (fondos claros) */
 const WG_TEMAS=[['0','Claras'],['1','Oscuras']];
 const WG_TEMA=()=>+AP.wgTema===1?1:0;
+/* v189 / APK 15: fondo del widget (Ajustes → Widget; por dispositivo): Sin fondo · Negro · Blanco · Acento, con transparencia 0–90% (por omisión 50%) */
+const WG_FONDOS=[['no','Sin fondo'],['negro','Negro'],['blanco','Blanco'],['acento','Acento']];
+const WG_FONDO=()=>['negro','blanco','acento'].includes(AP.wgFondo)?AP.wgFondo:'no';
+const WG_TRANSP=()=>{ const v=Number(AP.wgTransp); return AP.wgTransp!=null&&Number.isFinite(v)?Math.min(90,Math.max(0,Math.round(v/10)*10)):50 };
+const WG_COLOR=()=>{ const f=WG_FONDO(); return f==='negro'?'000000':f==='blanco'?'FFFFFF':f==='acento'?(ACENTOS[AP.acc]||ACENTOS.morado)[1].slice(1).toUpperCase():'' };
 function widgetSync(){
   if(!WG||!D.met.length) return;
-  try{ const j=JSON.stringify(avisosWidget()), l=WG_LETRA(), t=WG_TEMA(); if(j+'|'+l+'|'+t===WG_ULT) return; WG_ULT=j+'|'+l+'|'+t; WG.guardar({avisos:j,letra:l,tema:t}).catch(()=>{}) }catch(e){}
+  try{ const j=JSON.stringify(avisosWidget()), l=WG_LETRA(), t=WG_TEMA(), fo=WG_COLOR(), al=Math.round(255*(100-WG_TRANSP())/100), k=[j,l,t,fo,al].join('|'); if(k===WG_ULT) return; WG_ULT=k; WG.guardar({avisos:j,letra:l,tema:t,fondo:fo,alfa:al}).catch(()=>{}) }catch(e){}
 }
 if(WG){
   try{ WG.addListener('accion',d=>{ const a=d&&d.accion; if(S.view==='setup') return;
@@ -3362,7 +3373,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='188';
+const APP_VER='189';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
