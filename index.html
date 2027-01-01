@@ -2275,7 +2275,8 @@ function rAjustes(){
   </div>
   ${WG?`<div class="card"><h2>Widget</h2>
     <div class="lbl" style="margin-top:4px">Letra de la lista</div><div class="chips wrap">${WG_LETRAS.map(([k,l])=>`<button class="chip ${String(WG_LETRA())===k?'on':''}" data-wg-letra="${k}">${l}</button>`).join('')}</div>
-    <div class="small muted" style="margin-top:6px">Días, eventos y avisos.</div>
+    <div class="lbl">Letras e íconos</div><div class="chips wrap">${WG_TEMAS.map(([k,l])=>`<button class="chip ${String(WG_TEMA())===k?'on':''}" data-wg-tema="${k}">${l}</button>`).join('')}</div>
+    <div class="small muted" style="margin-top:6px">Claras para fondos de pantalla oscuros; oscuras para fondos claros.</div>
   </div>`:''}
   <div class="card"><h2>Seguridad</h2>
     <div class="set-item" style="border:0"><label class="sw"><input type="checkbox" id="candSw" ${CAND()?'checked':''}><span></span></label><div class="mid"><div>Bloqueo con huella o PIN</div><div class="small muted">Al abrir y tras 5 min fuera</div></div></div>
@@ -2352,6 +2353,7 @@ function rAjustes(){
   el.querySelectorAll('[data-lay-dn]').forEach(b=>b.onclick=()=>{const i=+b.dataset.layDn;if(i<lay.length-1){[lay[i+1],lay[i]]=[lay[i],lay[i+1]];aplicar(lay)}});
   el.querySelector('#nr').onclick=()=>formRec();
   el.querySelectorAll('[data-wg-letra]').forEach(b=>b.onclick=()=>{ AP.wgLetra=+b.dataset.wgLetra; store.set(AP_KEY,AP); WG_ULT=''; widgetSync(); const y=scrollY; rAjustes(); window.scrollTo(0,y) });
+  el.querySelectorAll('[data-wg-tema]').forEach(b=>b.onclick=()=>{ AP.wgTema=+b.dataset.wgTema; store.set(AP_KEY,AP); WG_ULT=''; widgetSync(); const y=scrollY; rAjustes(); window.scrollTo(0,y) });
   el.querySelectorAll('[data-ap-etq]').forEach(b=>b.onclick=()=>{ AP.sinEtq=b.dataset.apEtq==='no'; store.set(AP_KEY,AP); const y=scrollY; rAjustes(); window.scrollTo(0,y) });
   el.querySelectorAll('[data-etq-ed]').forEach(b=>b.onclick=()=>formEtq(b.dataset.etqEd));
   el.querySelector('#etqNueva').onclick=()=>formEtq('');
@@ -2803,9 +2805,12 @@ const WG=NATIVO?CP.BolsilloWidget:null; let WG_ULT='';
 /* Tamaño de letra de la lista del widget (Ajustes → Widget; por dispositivo): 0 Chico, 1 Mediano, 2 Grande */
 const WG_LETRAS=[['0','Chico'],['1','Mediano'],['2','Grande']];
 const WG_LETRA=()=>{ const v=+AP.wgLetra; return v===0||v===2?v:1 };
+/* APK 14: color de letras e íconos del widget (Ajustes → Widget; por dispositivo): 0 Claras (fondos oscuros), 1 Oscuras (fondos claros) */
+const WG_TEMAS=[['0','Claras'],['1','Oscuras']];
+const WG_TEMA=()=>+AP.wgTema===1?1:0;
 function widgetSync(){
   if(!WG||!D.met.length) return;
-  try{ const j=JSON.stringify(avisosWidget()), l=WG_LETRA(); if(j+'|'+l===WG_ULT) return; WG_ULT=j+'|'+l; WG.guardar({avisos:j,letra:l}).catch(()=>{}) }catch(e){}
+  try{ const j=JSON.stringify(avisosWidget()), l=WG_LETRA(), t=WG_TEMA(); if(j+'|'+l+'|'+t===WG_ULT) return; WG_ULT=j+'|'+l+'|'+t; WG.guardar({avisos:j,letra:l,tema:t}).catch(()=>{}) }catch(e){}
 }
 if(WG){
   try{ WG.addListener('accion',d=>{ const a=d&&d.accion; if(S.view==='setup') return;
@@ -3357,7 +3362,7 @@ window.__voz=interpretarVoz;
 // acceso de solo lectura para pruebas
 window.__app={get S(){return S},get D(){return D}};
 /* ============ bloqueo con huella o PIN ============ */
-const APP_VER='187';
+const APP_VER='188';
 const CAND_KEY='misfinanzas_candado', CAND_MIN=5;
 const CAND=()=>store.get(CAND_KEY);
 const azar=n=>crypto.getRandomValues(new Uint8Array(n));
